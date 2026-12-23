@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { Construction } from 'lucide-react'
+import { ShieldCheck, Zap, Layers } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
@@ -30,84 +30,67 @@ import { getAboutContent } from './api'
 
 function EmptyAboutState() {
   const { t } = useTranslation()
-  const currentYear = new Date().getFullYear()
+  const pillars = [
+    {
+      icon: <Zap className='text-primary size-5' strokeWidth={1.75} />,
+      title: t('High-Throughput Routing'),
+      desc: t(
+        'Unified low-latency gateway supporting OpenAI, Claude, Gemini, DeepSeek, and compatible protocols with zero-buffer SSE streaming.'
+      ),
+    },
+    {
+      icon: <ShieldCheck className='text-primary size-5' strokeWidth={1.75} />,
+      title: t('Hardened Security'),
+      desc: t(
+        'Built with SSRF defenses, atomic quota accounting, strict proxy trust policies, Argon2id password hashing, and 2FA support.'
+      ),
+    },
+    {
+      icon: <Layers className='text-primary size-5' strokeWidth={1.75} />,
+      title: t('Full Observability'),
+      desc: t(
+        'Real-time latency, token usage, and per-key governance designed for demanding engineering teams.'
+      ),
+    },
+  ]
 
   return (
-    <div className='flex min-h-[60vh] items-center justify-center p-8'>
-      <div className='max-w-2xl space-y-6 text-center'>
-        <div className='flex justify-center'>
-          <Construction className='text-muted-foreground h-24 w-24' />
+    <div className='mx-auto flex min-h-[60vh] max-w-4xl flex-col justify-center px-6 py-20'>
+      <div className='mb-10 flex items-center gap-4'>
+        <img
+          src='/logo.png'
+          alt={t('Hardcore AI')}
+          className='border-border size-14 rounded-lg border object-cover'
+        />
+        <div>
+          <p className='text-primary font-mono text-[11px] font-semibold tracking-[0.18em] uppercase'>
+            {t('About')}
+          </p>
+          <h1 className='text-3xl font-bold tracking-tight md:text-4xl'>
+            {t('Hardcore AI')}
+          </h1>
         </div>
-        <div className='space-y-2'>
-          <h2 className='text-2xl font-bold'>{t('No About Content Set')}</h2>
-          <p className='text-muted-foreground'>
-            {t(
-              'The administrator has not configured any about content yet. You can set it in the settings page, supporting HTML or URL.'
-            )}
-          </p>
-        </div>
-        <div className='space-y-4 text-sm'>
-          <p>
-            {t('New API Project Repository:')}{' '}
-            <a
-              href='https://github.com/QuantumNous/new-api'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('https://github.com/QuantumNous/new-api')}
-            </a>
-          </p>
-          <p className='text-muted-foreground'>
-            <a
-              href='https://github.com/QuantumNous/new-api'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('NewAPI')}
-            </a>{' '}
-            © {currentYear}{' '}
-            <a
-              href='https://github.com/QuantumNous'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('QuantumNous')}
-            </a>{' '}
-            {t('| Based on')}{' '}
-            <a
-              href='https://github.com/songquanpeng/one-api'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('One API')}
-            </a>{' '}
-            © 2023{' '}
-            <a
-              href='https://github.com/songquanpeng'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('JustSong')}
-            </a>
-          </p>
-          <p className='text-muted-foreground'>
-            {t('This project must be used in compliance with the')}{' '}
-            <a
-              href='https://github.com/QuantumNous/new-api/blob/main/LICENSE'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('AGPL v3.0 License')}
-            </a>
-            .
-          </p>
-        </div>
+      </div>
+      <p className='text-muted-foreground mb-10 max-w-2xl text-base leading-relaxed'>
+        {t(
+          'Hardcore AI is a production-grade unified LLM API gateway built for speed, reliability, and strict operational control.'
+        )}
+      </p>
+      <div className='grid gap-5 md:grid-cols-3'>
+        {pillars.map((pillar) => (
+          <div
+            key={pillar.title}
+            className='border-border bg-card rounded-lg border p-6'
+          >
+            <div className='border-border bg-muted/50 mb-4 flex size-10 items-center justify-center rounded-md border'>
+              {pillar.icon}
+            </div>
+            <h2 className='mb-2 text-sm font-semibold'>{pillar.title}</h2>
+            <p className='text-muted-foreground text-xs leading-relaxed'>
+              {pillar.desc}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   )

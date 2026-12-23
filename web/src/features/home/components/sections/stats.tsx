@@ -28,7 +28,7 @@ interface CounterProps {
 }
 
 function Counter(props: CounterProps) {
-  const { end, suffix = '', prefix = '', duration = 1600, decimals = 0 } = props
+  const { end, suffix = '', prefix = '', duration = 1400, decimals = 0 } = props
   const ref = useRef<HTMLSpanElement>(null)
   const startedRef = useRef(false)
 
@@ -69,7 +69,7 @@ function Counter(props: CounterProps) {
           observer.unobserve(el)
         }
       },
-      { threshold: 0.5 }
+      { threshold: 0.4 }
     )
 
     observer.observe(el)
@@ -88,6 +88,7 @@ interface StatsProps {
 }
 
 interface StatItem {
+  code: string
   end: number
   suffix: string
   label: string
@@ -98,22 +99,46 @@ export function Stats(_props: StatsProps) {
   const { t } = useTranslation()
 
   const stats: StatItem[] = [
-    { end: 50, suffix: '+', label: t('upstream services integrated') },
-    { end: 100, suffix: '+', label: t('model billing support') },
-    { end: 50, suffix: '+', label: t('compatible API routes') },
-    { end: 10, suffix: '+', label: t('scheduling controls') },
+    {
+      code: 'PROVIDERS',
+      end: 50,
+      suffix: '+',
+      label: t('upstream services integrated'),
+    },
+    {
+      code: 'MODELS',
+      end: 100,
+      suffix: '+',
+      label: t('model billing support'),
+    },
+    {
+      code: 'ROUTES',
+      end: 50,
+      suffix: '+',
+      label: t('compatible API routes'),
+    },
+    {
+      code: 'UPTIME',
+      end: 99.9,
+      suffix: '%',
+      decimals: 1,
+      label: t('high-availability routing'),
+    },
   ]
 
   return (
-    <div className='border-border/40 bg-muted/10 relative z-10 border-y'>
-      <div className='mx-auto max-w-6xl px-6 py-10 md:py-12'>
-        <div className='grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
+    <div className='border-border/60 bg-muted/25 relative z-10 border-b'>
+      <div className='mx-auto max-w-6xl'>
+        <div className='divide-border/60 grid grid-cols-2 md:grid-cols-4 md:divide-x'>
           {stats.map((s) => (
             <div
-              key={s.label}
-              className='flex flex-col items-center text-center'
+              key={s.code}
+              className='flex flex-col items-start px-6 py-8 md:px-8 md:py-10'
             >
-              <span className='text-2xl font-bold tracking-tight md:text-3xl'>
+              <span className='text-primary font-mono text-[10px] font-semibold tracking-[0.18em] uppercase'>
+                {s.code}
+              </span>
+              <span className='mt-2 text-3xl font-bold tracking-tight md:text-4xl'>
                 <Counter end={s.end} suffix={s.suffix} decimals={s.decimals} />
               </span>
               <span className='text-muted-foreground mt-1.5 text-xs'>

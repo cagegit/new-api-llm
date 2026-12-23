@@ -46,27 +46,24 @@ const ACCENT_CLASSES: Record<
 > = {
   emerald: {
     activeText: 'text-emerald-600 dark:text-emerald-400',
-    activeBorder: 'border-emerald-500 dark:border-emerald-400',
+    activeBorder: 'border-emerald-600 dark:border-emerald-400',
     badge:
-      'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-400',
+      'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300',
   },
   amber: {
-    activeText: 'text-amber-600 dark:text-amber-400',
-    activeBorder: 'border-amber-500 dark:border-amber-400',
-    badge:
-      'bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400',
+    activeText: 'text-primary',
+    activeBorder: 'border-primary',
+    badge: 'bg-primary/12 text-primary',
   },
   blue: {
-    activeText: 'text-blue-600 dark:text-blue-400',
-    activeBorder: 'border-blue-500 dark:border-blue-400',
-    badge:
-      'bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400',
+    activeText: 'text-sky-600 dark:text-sky-400',
+    activeBorder: 'border-sky-600 dark:border-sky-400',
+    badge: 'bg-sky-500/12 text-sky-700 dark:bg-sky-400/12 dark:text-sky-300',
   },
   violet: {
-    activeText: 'text-violet-600 dark:text-violet-400',
-    activeBorder: 'border-violet-500 dark:border-violet-400',
-    badge:
-      'bg-violet-500/10 text-violet-600 dark:bg-violet-400/10 dark:text-violet-400',
+    activeText: 'text-foreground',
+    activeBorder: 'border-foreground',
+    badge: 'bg-muted text-foreground',
   },
 }
 
@@ -210,9 +207,9 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
     <div className={cn('mx-auto w-full max-w-2xl', props.className)}>
       <div
         className={cn(
-          'overflow-hidden rounded-2xl border backdrop-blur-sm',
-          'border-border/60 bg-white/95 shadow-[0_20px_50px_-25px_rgba(15,23,42,0.18)]',
-          'dark:border-white/[0.06] dark:bg-[#0b0f17]/95 dark:shadow-[0_20px_60px_-25px_rgba(0,0,0,0.7)]'
+          'overflow-hidden rounded-lg border',
+          'border-border bg-card shadow-[0_12px_32px_-16px_rgba(12,14,18,0.16)]',
+          'dark:border-white/12 dark:bg-[#0c0e12] dark:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.85)]'
         )}
       >
         {/* Tab strip */}

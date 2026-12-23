@@ -36,47 +36,44 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative z-10 overflow-hidden px-6 py-24 md:py-32'>
-      {/* Gradient mesh background */}
-      <div
-        aria-hidden
-        className='absolute inset-0 -z-10 opacity-20 dark:opacity-[0.08]'
-        style={{
-          background: [
-            'radial-gradient(ellipse 50% 50% at 30% 50%, oklch(0.7 0.15 250 / 70%) 0%, transparent 70%)',
-            'radial-gradient(ellipse 40% 40% at 70% 40%, oklch(0.65 0.12 200 / 50%) 0%, transparent 70%)',
-          ].join(', '),
-        }}
-      />
-
-      <AnimateInView
-        className='mx-auto max-w-2xl text-center'
-        animation='scale-in'
-      >
-        <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-4xl'>
-          {t('Ready to simplify')}
-          <br />
-          <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
-            {t('your AI integration?')}
-          </span>
-        </h2>
-        <p className='text-muted-foreground/80 mx-auto mt-5 max-w-md text-sm leading-relaxed md:text-base'>
-          {t(
-            'Deploy your own gateway and start routing requests through your configured upstream services.'
-          )}
-        </p>
-        <div className='mt-8 flex items-center justify-center gap-3'>
-          <Button className='group rounded-lg' render={<Link to='/sign-up' />}>
-            {t('Get Started')}
-            <ArrowRight className='ml-1 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
-          </Button>
-          <Button
-            variant='outline'
-            className='border-border/50 hover:border-border hover:bg-muted/50 rounded-lg'
-            render={<Link to='/pricing' />}
-          >
-            {t('View Pricing')}
-          </Button>
+    <section className='relative z-10 px-6 py-20 md:py-24'>
+      <AnimateInView className='mx-auto max-w-6xl' animation='fade-up'>
+        <div className='border-border bg-foreground text-background relative overflow-hidden rounded-lg border px-8 py-14 md:px-14 md:py-16 dark:bg-[#0c0e12] dark:text-foreground'>
+          <div
+            aria-hidden
+            className='bg-primary absolute inset-x-0 top-0 h-[3px]'
+          />
+          <div className='flex flex-col items-start justify-between gap-8 md:flex-row md:items-center'>
+            <div className='max-w-xl'>
+              <p className='text-primary mb-2 font-mono text-[11px] font-semibold tracking-[0.18em] uppercase'>
+                Hardcore AI
+              </p>
+              <h2 className='text-2xl leading-[1.15] font-bold tracking-tight md:text-4xl'>
+                {t('Ready to ship with a hardened AI gateway?')}
+              </h2>
+              <p className='mt-3 text-sm leading-relaxed opacity-75 md:text-base'>
+                {t(
+                  'Create an account, generate your first API key, and unify every model workflow in minutes.'
+                )}
+              </p>
+            </div>
+            <div className='flex shrink-0 flex-wrap items-center gap-3'>
+              <Button
+                className='group bg-primary text-primary-foreground hover:bg-primary/90 h-11 rounded-md px-6 text-sm font-semibold'
+                render={<Link to='/sign-up' />}
+              >
+                {t('Start Building')}
+                <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
+              </Button>
+              <Button
+                variant='outline'
+                className='h-11 rounded-md border-current/25 bg-transparent px-5 text-sm font-medium hover:bg-current/10'
+                render={<Link to='/pricing' />}
+              >
+                {t('Models & Pricing')}
+              </Button>
+            </div>
+          </div>
         </div>
       </AnimateInView>
     </section>
