@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -188,8 +190,15 @@ func (d *protectedFetchDialer) DialContext(ctx context.Context, network, addr st
 		return nil, err
 	}
 
-	if ip := net.ParseIP(host); ip != nil {
-		return d.dialContext(ctx, network, net.JoinHostPort(ip.String(), portText))
+	trimmedHost := strings.TrimSpace(host)
+	if strings.HasPrefix(trimmedHost, "[") && strings.HasSuffix(trimmedHost, "]") {
+		trimmedHost = trimmedHost[1 : len(trimmedHost)-1]
+	}
+	if addr, err := netip.ParseAddr(trimmedHost); err == nil {
+		if addr.Zone() != "" {
+			return nil, fmt.Errorf("IPv6 zone identifier is not allowed: %s", host)
+		}
+		return d.dialContext(ctx, network, net.JoinHostPort(addr.String(), portText))
 	}
 	if !protection.ApplyIPFilterForDomain {
 		return d.dialContext(ctx, network, addr)

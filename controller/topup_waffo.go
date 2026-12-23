@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 	"github.com/thanhpk/randstr"
 	waffo "github.com/waffo-com/waffo-go"
 	"github.com/waffo-com/waffo-go/config"
@@ -374,6 +375,27 @@ func WaffoWebhook(c *gin.Context) {
 	}
 }
 
+func waffoOrderAmountMatches(orderAmount, orderCurrency string, expectedMoney float64, expectedCurrency string) bool {
+	if expectedCurrency != "" && orderCurrency != "" && !strings.EqualFold(strings.TrimSpace(orderCurrency), strings.TrimSpace(expectedCurrency)) {
+		return false
+	}
+	trimmed := strings.TrimSpace(orderAmount)
+	if trimmed == "" {
+		return false
+	}
+	paid, err := decimal.NewFromString(trimmed)
+	if err != nil || !paid.IsPositive() {
+		return false
+	}
+	precision := int32(2)
+	curr := strings.ToUpper(strings.TrimSpace(expectedCurrency))
+	if zeroDecimalCurrencies[curr] {
+		precision = 0
+	}
+	expected := decimal.NewFromFloat(expectedMoney).Round(precision)
+	return paid.Round(precision).Equal(expected)
+}
+
 // handleWaffoPayment 处理支付完成通知
 func handleWaffoPayment(c *gin.Context, wh *core.WebhookHandler, result *core.PaymentNotificationResult) {
 	if result.OrderStatus != "PAY_SUCCESS" {
@@ -394,6 +416,15 @@ func handleWaffoPayment(c *gin.Context, wh *core.WebhookHandler, result *core.Pa
 
 	LockOrder(merchantOrderId)
 	defer UnlockOrder(merchantOrderId)
+
+	if topUp := model.GetTopUpByTradeNo(merchantOrderId); topUp != nil {
+		expectedCurrency := getWaffoCurrency()
+		if !waffoOrderAmountMatches(result.OrderAmount, result.OrderCurrency, topUp.Money, expectedCurrency) {
+			logger.LogWarn(c.Request.Context(), common.LogText("Waffo webhook amount or currency mismatch trade_no=%s expected_money=%.2f expected_currency=%s order_amount=%q order_currency=%q client_ip=%s", merchantOrderId, topUp.Money, expectedCurrency, result.OrderAmount, result.OrderCurrency, c.ClientIP()))
+			sendWaffoWebhookResponse(c, wh, false, "amount mismatch")
+			return
+		}
+	}
 
 	if err := model.RechargeWaffo(merchantOrderId, c.ClientIP()); err != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Waffo top-up processing failed trade_no=%s client_ip=%s error=%q", merchantOrderId, c.ClientIP(), err.Error()))

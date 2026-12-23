@@ -58,12 +58,28 @@ func PluginOfChannel(channel *model.Channel) (*jsplugin.LoadedPlugin, bool) {
 // base URL host and the plugin's allowedHosts only, through the channel proxy,
 // with a redirect returned to the plugin as it is. setting decides TLS
 // verification; credential hooks pass none, so they always verify TLS.
+// Requests authorized solely by plugin meta.allowedHosts (rather than the
+// operator-configured channel baseURL) are routed through SSRF protection.
 func PluginFetcher(plugin *jsplugin.LoadedPlugin, baseURL, proxy string, setting dto.ChannelSettings) jsplugin.Fetcher {
 	return func(ctx context.Context, request jsplugin.FetchRequest) (jsplugin.FetchResponse, error) {
 		if err := jsplugin.ValidateRequestURL(request.URL, baseURL, plugin.Meta.AllowedHosts); err != nil {
 			return jsplugin.FetchResponse{}, err
 		}
-		client, err := GetHttpClientWithProxySettings(proxy, setting)
+		operatorAllowed := jsplugin.ValidateRequestURL(request.URL, baseURL, nil) == nil
+		var client *http.Client
+		var err error
+		if !operatorAllowed {
+			if proxy == "" {
+				client = GetSSRFProtectedHTTPClient()
+			} else {
+				if err := ValidateSSRFProtectedFetchURL(request.URL); err != nil {
+					return jsplugin.FetchResponse{}, err
+				}
+				client, err = GetHttpClientWithProxySettings(proxy, setting)
+			}
+		} else {
+			client, err = GetHttpClientWithProxySettings(proxy, setting)
+		}
 		if err != nil {
 			return jsplugin.FetchResponse{}, err
 		}
@@ -76,13 +92,23 @@ func PluginFetcher(plugin *jsplugin.LoadedPlugin, baseURL, proxy string, setting
 // the hosts of the instance's url config values only. The destination is the
 // instance's own service, not a channel's upstream, so requests use no
 // channel proxy and always verify TLS; a redirect reaches the plugin as it is.
+// Hosts authorized solely by plugin meta.allowedHosts (rather than the
+// operator-configured url config values) are routed through SSRF protection.
 func RequestPluginFetcher(plugin *jsplugin.LoadedPlugin, config json.RawMessage) jsplugin.Fetcher {
 	return func(ctx context.Context, request jsplugin.FetchRequest) (jsplugin.FetchResponse, error) {
-		hosts := append(slices.Clone(plugin.Meta.AllowedHosts), plugin.ConfigURLHosts(config)...)
+		configHosts := plugin.ConfigURLHosts(config)
+		hosts := append(slices.Clone(plugin.Meta.AllowedHosts), configHosts...)
 		if err := jsplugin.ValidateServiceURL(request.URL, hosts); err != nil {
 			return jsplugin.FetchResponse{}, err
 		}
-		client, err := GetHttpClientWithProxySettings("", dto.ChannelSettings{})
+		operatorAllowed := jsplugin.ValidateServiceURL(request.URL, configHosts) == nil
+		var client *http.Client
+		var err error
+		if !operatorAllowed {
+			client = GetSSRFProtectedHTTPClient()
+		} else {
+			client, err = GetHttpClientWithProxySettings("", dto.ChannelSettings{})
+		}
 		if err != nil {
 			return jsplugin.FetchResponse{}, err
 		}

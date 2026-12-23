@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,12 +27,54 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var allowedMidjourneyImageMIMETypes = map[string]bool{
+	"image/jpeg": true,
+	"image/jpg":  true,
+	"image/png":  true,
+	"image/gif":  true,
+	"image/webp": true,
+	"image/bmp":  true,
+	"image/avif": true,
+}
+
+func setMidjourneyImageResponseHeaders(header http.Header, upstreamContentType string) {
+	header.Set("Content-Security-Policy", "sandbox; default-src 'none'")
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Referrer-Policy", "no-referrer")
+	header.Set("Cache-Control", "private, no-store")
+
+	rawType := strings.TrimSpace(upstreamContentType)
+	if rawType == "" {
+		header.Set("Content-Type", "image/jpeg")
+		return
+	}
+	mediaType, _, err := mime.ParseMediaType(rawType)
+	if err != nil {
+		header.Set("Content-Type", "application/octet-stream")
+		header.Set("Content-Disposition", "attachment")
+		return
+	}
+	mediaType = strings.ToLower(mediaType)
+	if allowedMidjourneyImageMIMETypes[mediaType] {
+		header.Set("Content-Type", mediaType)
+		return
+	}
+	header.Set("Content-Type", "application/octet-stream")
+	header.Set("Content-Disposition", "attachment")
+}
+
 func RelayMidjourneyImage(c *gin.Context) {
 	taskId := c.Param("id")
 	midjourneyTask := model.GetByOnlyMJId(taskId)
 	if midjourneyTask == nil {
 		c.JSON(400, gin.H{
 			"error": "midjourney_task_not_found",
+		})
+		return
+	}
+	if strings.TrimSpace(midjourneyTask.ImageUrl) == "" {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "midjourney_image_not_found",
 		})
 		return
 	}
@@ -82,14 +125,7 @@ func RelayMidjourneyImage(c *gin.Context) {
 		})
 		return
 	}
-	// 从Content-Type头获取MIME类型
-	contentType := resp.Header.Get("Content-Type")
-	if contentType == "" {
-		// 如果无法确定内容类型，则默认为jpeg
-		contentType = "image/jpeg"
-	}
-	// 设置响应的内容类型
-	c.Writer.Header().Set("Content-Type", contentType)
+	setMidjourneyImageResponseHeaders(c.Writer.Header(), resp.Header.Get("Content-Type"))
 	// 将图片流式传输到响应体
 	_, err = io.Copy(c.Writer, resp.Body)
 	if err != nil {
@@ -212,20 +248,19 @@ func RelaySwapFace(c *gin.Context, info *relaycommon.RelayInfo) *dto.MidjourneyR
 		}
 	}
 
-	userQuota, err := model.GetUserQuota(info.UserId, false)
+	reservation, err := service.ReserveMidjourneyQuota(info, priceData.Quota)
 	if err != nil {
+		desc := err.Error()
+		if err == service.ErrMidjourneyQuotaNotEnough || err == service.ErrMidjourneyTokenQuotaNotEnough {
+			desc = "quota_not_enough"
+		}
 		return &dto.MidjourneyResponse{
 			Code:        4,
-			Description: err.Error(),
+			Description: desc,
 		}
 	}
+	defer reservation.Release(c)
 
-	if userQuota-priceData.Quota < 0 {
-		return &dto.MidjourneyResponse{
-			Code:        4,
-			Description: "quota_not_enough",
-		}
-	}
 	requestURL := getMjRequestPath(c.Request.URL.String())
 	baseURL := c.GetString("base_url")
 	fullRequestURL := fmt.Sprintf("%s%s", baseURL, requestURL)
@@ -254,22 +289,14 @@ func RelaySwapFace(c *gin.Context, info *relaycommon.RelayInfo) *dto.MidjourneyR
 		FailReason:  "",
 		ChannelId:   c.GetInt("channel_id"),
 	}
-	billingPrepared, billingErr := service.PrepareMidjourneyTaskBilling(
-		info,
-		midjourneyTask,
-		priceData.Quota,
-		mjResp.StatusCode == http.StatusOK && midjResponse.Code == 1,
-	)
-	if billingErr != nil {
-		common.SysLog(common.LogText("error consuming Midjourney quota: %s", billingErr.Error()))
-	}
+	shouldBill := mjResp.StatusCode == http.StatusOK && midjResponse.Code == 1
+	billingApplied := reservation.ApplyToTask(info, midjourneyTask, shouldBill)
 	err = midjourneyTask.Insert()
 	if err != nil {
 		return service.MidjourneyErrorWrapper(constant.MjRequestError, "insert_midjourney_task_failed")
 	}
-	billingApplied, billingErr := service.SettleMidjourneyTaskBilling(info, midjourneyTask, billingPrepared)
-	if billingErr != nil {
-		common.SysLog(common.LogText("error settling Midjourney quota: %s", billingErr.Error()))
+	if billingApplied {
+		reservation.Commit(info)
 	}
 	if accepted {
 		service.MarkRequestPolicySuccess(c, nil)
@@ -535,19 +562,20 @@ func RelayMidjourneySubmit(c *gin.Context, relayInfo *relaycommon.RelayInfo) *dt
 		}
 	}
 
-	userQuota, err := model.GetUserQuota(relayInfo.UserId, false)
-	if err != nil {
-		return &dto.MidjourneyResponse{
-			Code:        4,
-			Description: err.Error(),
+	var reservation *service.MidjourneyQuotaReservation
+	if consumeQuota {
+		reservation, err = service.ReserveMidjourneyQuota(relayInfo, priceData.Quota)
+		if err != nil {
+			desc := err.Error()
+			if err == service.ErrMidjourneyQuotaNotEnough || err == service.ErrMidjourneyTokenQuotaNotEnough {
+				desc = "quota_not_enough"
+			}
+			return &dto.MidjourneyResponse{
+				Code:        4,
+				Description: desc,
+			}
 		}
-	}
-
-	if consumeQuota && userQuota-priceData.Quota < 0 {
-		return &dto.MidjourneyResponse{
-			Code:        4,
-			Description: "quota_not_enough",
-		}
+		defer reservation.Release(c)
 	}
 
 	service.RequestPolicy(c).BeginAttempt(&model.Channel{Id: c.GetInt("channel_id")}, relayInfo.UsingGroup)
@@ -629,15 +657,8 @@ func RelayMidjourneySubmit(c *gin.Context, relayInfo *relaycommon.RelayInfo) *dt
 		midjourneyTask.Progress = "100%"
 		midjourneyTask.Status = "SUCCESS"
 	}
-	billingPrepared, billingErr := service.PrepareMidjourneyTaskBilling(
-		relayInfo,
-		midjourneyTask,
-		priceData.Quota,
-		consumeQuota && midjResponseWithStatus.StatusCode == http.StatusOK,
-	)
-	if billingErr != nil {
-		common.SysLog(common.LogText("error consuming Midjourney quota: %s", billingErr.Error()))
-	}
+	shouldBill := consumeQuota && midjResponseWithStatus.StatusCode == http.StatusOK
+	billingApplied := reservation.ApplyToTask(relayInfo, midjourneyTask, shouldBill)
 	err = midjourneyTask.Insert()
 	if err != nil {
 		return &dto.MidjourneyResponse{
@@ -645,9 +666,8 @@ func RelayMidjourneySubmit(c *gin.Context, relayInfo *relaycommon.RelayInfo) *dt
 			Description: "insert_midjourney_task_failed",
 		}
 	}
-	billingApplied, billingErr := service.SettleMidjourneyTaskBilling(relayInfo, midjourneyTask, billingPrepared)
-	if billingErr != nil {
-		common.SysLog(common.LogText("error settling Midjourney quota: %s", billingErr.Error()))
+	if billingApplied {
+		reservation.Commit(relayInfo)
 	}
 	if accepted {
 		service.MarkRequestPolicySuccess(c, nil)

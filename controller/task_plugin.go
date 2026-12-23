@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -69,6 +70,9 @@ var communityInstallReports sync.WaitGroup
 // reportCommunityPluginInstall sends one install count in the background.
 // Failures are ignored: the count never affects the install.
 func reportCommunityPluginInstall(key, version string) {
+	if os.Getenv("ENABLE_COMMUNITY_PLUGIN_TELEMETRY") != "true" {
+		return
+	}
 	communityInstallReports.Go(func() {
 		gateway, err := model.GetTaskPluginGatewayID()
 		if err != nil || gateway == "" {

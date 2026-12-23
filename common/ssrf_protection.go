@@ -3,6 +3,7 @@ package common
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -74,15 +75,17 @@ var privateIPv4Nets = []net.IPNet{
 // https://www.iana.org/assignments/iana-ipv6-special-registry/
 var privateIPv6Nets = func() []net.IPNet {
 	cidrs := []string{
-		"::/128",        // 未指定地址
-		"::1/128",       // 回环
+		"::/96",         // 未指定 (::/128), 回环 (::1/128) 与废弃的 IPv4-compatible IPv6
 		"::ffff:0:0/96", // IPv4-mapped
 		"64:ff9b::/96",  // IPv4/IPv6 translation
+		"64:ff9b:1::/48", // Local-Use IPv4/IPv6 translation (RFC 8215)
 		"100::/64",      // Discard-Only
 		"2001::/23",     // IETF Protocol Assignments
 		"2001:db8::/32", // 文档
+		"2002::/16",     // 6to4 (RFC 3056)
 		"fc00::/7",      // Unique Local Address (ULA)
 		"fe80::/10",     // 链路本地
+		"fec0::/10",     // 废弃的站点本地地址 (RFC 3879)
 		"ff00::/8",      // 组播
 	}
 	nets := make([]net.IPNet, 0, len(cidrs))
@@ -282,6 +285,24 @@ func (p *SSRFProtection) ipAccessError(host string, ip net.IP) error {
 	return fmt.Errorf("ip in blacklist: %s", ip.String())
 }
 
+// parseHostIPLiteral parses host as an IP literal (optionally bracketed IPv6).
+// Unlike net.ParseIP, netip.ParseAddr also recognizes zoned IPv6 literals such
+// as "::1%lo0" so they cannot masquerade as domain names.
+func parseHostIPLiteral(host string) (ip net.IP, hasZone bool, isIP bool) {
+	trimmed := strings.TrimSpace(host)
+	if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+		trimmed = trimmed[1 : len(trimmed)-1]
+	}
+	addr, err := netip.ParseAddr(trimmed)
+	if err != nil {
+		return nil, false, false
+	}
+	if addr.Zone() != "" {
+		return net.IP(addr.AsSlice()), true, true
+	}
+	return net.IP(addr.AsSlice()), false, true
+}
+
 // ValidateNetworkTarget validates the host and port before dialing.
 func (p *SSRFProtection) ValidateNetworkTarget(host string, port int) error {
 	host = strings.TrimSpace(host)
@@ -295,7 +316,10 @@ func (p *SSRFProtection) ValidateNetworkTarget(host string, port int) error {
 		return fmt.Errorf("port %d is not allowed", port)
 	}
 
-	if ip := net.ParseIP(host); ip != nil {
+	if ip, hasZone, isIP := parseHostIPLiteral(host); isIP {
+		if hasZone {
+			return fmt.Errorf("IPv6 zone identifier is not allowed: %s", host)
+		}
 		if !p.IsIPAccessAllowed(ip) {
 			return p.ipAccessError("", ip)
 		}
@@ -355,7 +379,7 @@ func (p *SSRFProtection) ValidateURL(urlStr string) error {
 	}
 
 	// 如果 host 是 IP，或未启用对域名应用 IP 过滤，则到此通过。
-	if net.ParseIP(host) != nil || !p.ApplyIPFilterForDomain {
+	if _, _, isIP := parseHostIPLiteral(host); isIP || !p.ApplyIPFilterForDomain {
 		return nil
 	}
 

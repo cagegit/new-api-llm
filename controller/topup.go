@@ -455,6 +455,19 @@ func UnlockOrder(tradeNo string) {
 	createLock.Unlock()
 }
 
+func epayAmountMatches(callbackMoney string, expectedMoney float64) bool {
+	trimmed := strings.TrimSpace(callbackMoney)
+	if trimmed == "" {
+		return false
+	}
+	paid, err := decimal.NewFromString(trimmed)
+	if err != nil || !paid.IsPositive() {
+		return false
+	}
+	expected := decimal.NewFromFloat(expectedMoney).Round(2)
+	return paid.Round(2).Equal(expected)
+}
+
 func EpayNotify(c *gin.Context) {
 	if !isEpayWebhookEnabled() {
 		logger.LogWarn(c.Request.Context(), common.LogText("Epay webhook rejected reason=webhook_disabled path=%q client_ip=%s", c.Request.RequestURI, c.ClientIP()))
@@ -524,6 +537,13 @@ func EpayNotify(c *gin.Context) {
 		// 数据库行锁 + 事务内状态校验保证（多实例部署下同样安全）。
 		LockOrder(verifyInfo.ServiceTradeNo)
 		defer UnlockOrder(verifyInfo.ServiceTradeNo)
+		if topUp := model.GetTopUpByTradeNo(verifyInfo.ServiceTradeNo); topUp != nil {
+			if !epayAmountMatches(params["money"], topUp.Money) {
+				logger.LogWarn(c.Request.Context(), common.LogText("Epay webhook amount mismatch trade_no=%s expected_money=%.2f callback_money=%q client_ip=%s", verifyInfo.ServiceTradeNo, topUp.Money, params["money"], c.ClientIP()))
+				_, _ = c.Writer.Write([]byte("fail"))
+				return
+			}
+		}
 		alreadyDone, err := model.RechargeEpay(verifyInfo.ServiceTradeNo, verifyInfo.Type, c.ClientIP())
 		if err != nil {
 			switch {

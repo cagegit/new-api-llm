@@ -30,6 +30,129 @@ func CovertMjpActionToModelName(mjAction string) string {
 	return modelName
 }
 
+var (
+	ErrMidjourneyQuotaNotEnough      = errors.New("quota_not_enough")
+	ErrMidjourneyTokenQuotaNotEnough = errors.New("token_quota_not_enough")
+)
+
+// MidjourneyQuotaReservation holds an atomic pre-submission reservation of
+// user wallet quota and (when applicable) API token quota for legacy
+// Midjourney submit / swap-face endpoints.
+type MidjourneyQuotaReservation struct {
+	UserId         int
+	TokenId        int
+	TokenKey       string
+	TokenUnlimited bool
+	IsPlayground   bool
+	Quota          int
+	UserReserved   bool
+	TokenReserved  bool
+	committed      bool
+}
+
+// ReserveMidjourneyQuota atomically checks and reserves user wallet and token
+// quotas before sending a legacy Midjourney request upstream.
+func ReserveMidjourneyQuota(relayInfo *relaycommon.RelayInfo, quota int) (*MidjourneyQuotaReservation, error) {
+	if relayInfo == nil {
+		return nil, errors.New("relay info is nil")
+	}
+	if quota < 0 {
+		return nil, errors.New("quota cannot be negative")
+	}
+	if relayInfo.BillingSource == BillingSourceSubscription {
+		return nil, errors.New("legacy Midjourney billing does not support subscriptions")
+	}
+	if quota == 0 {
+		return &MidjourneyQuotaReservation{}, nil
+	}
+
+	reserved, err := model.TryReserveUserQuota(relayInfo.UserId, quota)
+	if err != nil {
+		return nil, err
+	}
+	if !reserved {
+		return nil, ErrMidjourneyQuotaNotEnough
+	}
+
+	r := &MidjourneyQuotaReservation{
+		UserId:         relayInfo.UserId,
+		TokenId:        relayInfo.TokenId,
+		TokenKey:       relayInfo.TokenKey,
+		TokenUnlimited: relayInfo.TokenUnlimited,
+		IsPlayground:   relayInfo.IsPlayground,
+		Quota:          quota,
+		UserReserved:   true,
+	}
+
+	if !relayInfo.IsPlayground {
+		tokenReserved, tokenErr := model.TryReserveTokenQuota(relayInfo.TokenId, relayInfo.TokenKey, quota, relayInfo.TokenUnlimited)
+		if tokenErr != nil || !tokenReserved {
+			if refundErr := model.IncreaseUserQuota(relayInfo.UserId, quota, false); refundErr != nil {
+				common.SysError(common.LogText("failed to refund user quota after Midjourney token reserve failure: %s", refundErr.Error()))
+			}
+			if tokenErr != nil {
+				return nil, tokenErr
+			}
+			return nil, ErrMidjourneyTokenQuotaNotEnough
+		}
+		r.TokenReserved = true
+	}
+
+	return r, nil
+}
+
+// Release refunds an uncommitted reservation idempotently.
+func (r *MidjourneyQuotaReservation) Release(ctx context.Context) {
+	if r == nil || r.committed || r.Quota <= 0 {
+		return
+	}
+	r.committed = true
+	if r.UserReserved {
+		if err := model.IncreaseUserQuota(r.UserId, r.Quota, false); err != nil {
+			logger.LogWarn(ctx, common.LogText("failed to release Midjourney user quota reservation: %s", err.Error()))
+		}
+	}
+	if r.TokenReserved {
+		if err := model.IncreaseTokenQuota(r.TokenId, r.TokenKey, r.Quota); err != nil {
+			logger.LogWarn(ctx, common.LogText("failed to release Midjourney token quota reservation: %s", err.Error()))
+		}
+	}
+}
+
+// ApplyToTask attaches the reserved billing state to task before insert.
+// When shouldBill is false it leaves billing markers clear so Release refunds.
+func (r *MidjourneyQuotaReservation) ApplyToTask(relayInfo *relaycommon.RelayInfo, task *model.Midjourney, shouldBill bool) bool {
+	if task == nil {
+		return false
+	}
+	task.Quota = 0
+	task.TokenId = 0
+	task.BillingChannelId = 0
+	if !shouldBill || r == nil || r.Quota <= 0 || !r.UserReserved {
+		return false
+	}
+	task.Quota = r.Quota
+	task.BillingChannelId = task.ChannelId
+	if relayInfo != nil && relayInfo.ChannelMeta != nil && relayInfo.ChannelId > 0 {
+		task.BillingChannelId = relayInfo.ChannelId
+	}
+	if r.TokenReserved {
+		task.TokenId = r.TokenId
+	}
+	return true
+}
+
+// Commit finalizes the reservation after the task row is persisted.
+func (r *MidjourneyQuotaReservation) Commit(relayInfo *relaycommon.RelayInfo) {
+	if r == nil || r.committed {
+		return
+	}
+	r.committed = true
+	if r.Quota > 0 && relayInfo != nil {
+		checkAndSendQuotaNotify(relayInfo)
+	}
+}
+
 // PrepareMidjourneyTaskBilling sets the durable refund marker before the task is inserted.
 func PrepareMidjourneyTaskBilling(relayInfo *relaycommon.RelayInfo, task *model.Midjourney, quota int, shouldBill bool) (bool, error) {
 	if task == nil {

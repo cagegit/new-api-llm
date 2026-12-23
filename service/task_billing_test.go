@@ -1879,3 +1879,93 @@ func TestSettle_TokenRecalcFallsBackToCompletionTokens(t *testing.T) {
 		})
 	}
 }
+
+func TestReserveMidjourneyQuotaPreventsConcurrentDoubleSpend(t *testing.T) {
+	truncate(t)
+
+	const userID, tokenID = 61, 61
+	const initialQuota, unitQuota = 1000, 600
+	seedUser(t, userID, initialQuota)
+	seedToken(t, tokenID, userID, "sk-mj-concurrent", initialQuota)
+
+	relayInfo := &relaycommon.RelayInfo{
+		UserId:         userID,
+		TokenId:        tokenID,
+		TokenKey:       "sk-mj-concurrent",
+		TokenUnlimited: false,
+	}
+
+	const workers = 8
+	var wg sync.WaitGroup
+	results := make(chan bool, workers)
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			res, err := ReserveMidjourneyQuota(relayInfo, unitQuota)
+			if err == nil && res != nil {
+				results <- true
+				return
+			}
+			results <- false
+		}()
+	}
+	wg.Wait()
+	close(results)
+
+	succeeded := 0
+	for ok := range results {
+		if ok {
+			succeeded++
+		}
+	}
+	assert.Equal(t, 1, succeeded)
+	assert.Equal(t, initialQuota-unitQuota, getUserQuota(t, userID))
+	assert.Equal(t, initialQuota-unitQuota, getTokenRemainQuota(t, tokenID))
+}
+
+func TestReserveMidjourneyQuotaRejectsLimitedTokenAndRefundsWallet(t *testing.T) {
+	truncate(t)
+
+	const userID, tokenID = 62, 62
+	seedUser(t, userID, 5000)
+	seedToken(t, tokenID, userID, "sk-mj-small-token", 100)
+
+	relayInfo := &relaycommon.RelayInfo{
+		UserId:         userID,
+		TokenId:        tokenID,
+		TokenKey:       "sk-mj-small-token",
+		TokenUnlimited: false,
+	}
+
+	res, err := ReserveMidjourneyQuota(relayInfo, 500)
+	require.ErrorIs(t, err, ErrMidjourneyTokenQuotaNotEnough)
+	assert.Nil(t, res)
+	assert.Equal(t, 5000, getUserQuota(t, userID))
+	assert.Equal(t, 100, getTokenRemainQuota(t, tokenID))
+}
+
+func TestReserveMidjourneyQuotaReleaseIsIdempotent(t *testing.T) {
+	truncate(t)
+
+	const userID, tokenID = 63, 63
+	seedUser(t, userID, 5000)
+	seedToken(t, tokenID, userID, "sk-mj-release", 2000)
+
+	relayInfo := &relaycommon.RelayInfo{
+		UserId:         userID,
+		TokenId:        tokenID,
+		TokenKey:       "sk-mj-release",
+		TokenUnlimited: false,
+	}
+
+	res, err := ReserveMidjourneyQuota(relayInfo, 500)
+	require.NoError(t, err)
+	assert.Equal(t, 4500, getUserQuota(t, userID))
+	assert.Equal(t, 1500, getTokenRemainQuota(t, tokenID))
+
+	res.Release(context.Background())
+	res.Release(context.Background())
+	assert.Equal(t, 5000, getUserQuota(t, userID))
+	assert.Equal(t, 2000, getTokenRemainQuota(t, tokenID))
+}

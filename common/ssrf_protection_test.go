@@ -57,3 +57,31 @@ func TestNewSSRFProtectionFromFetchSettingParsesPortRanges(t *testing.T) {
 	require.NoError(t, protection.ValidateNetworkTarget("example.com", 8001))
 	require.Error(t, protection.ValidateNetworkTarget("example.com", 9000))
 }
+
+func TestSSRFProtectionRejectsIPv6SpecialRangesAndZones(t *testing.T) {
+	protection := &SSRFProtection{
+		AllowPrivateIp:         false,
+		DomainFilterMode:       false,
+		IpFilterMode:           false,
+		ApplyIPFilterForDomain: false,
+	}
+
+	blocked := []string{
+		"::127.0.0.1",
+		"::169.254.169.254",
+		"2002:7f00:1::",
+		"64:ff9b:1::7f00:1",
+		"fec0::1",
+		"::1%lo0",
+		"[::1%lo0]",
+		"fe80::1%eth0",
+	}
+	for _, host := range blocked {
+		t.Run(host, func(t *testing.T) {
+			require.Error(t, protection.ValidateNetworkTarget(host, 80))
+		})
+	}
+
+	require.Error(t, protection.ValidateURL("http://[::1%25lo0]:80/"))
+	require.Error(t, protection.ValidateURL("http://[::127.0.0.1]:80/"))
+}

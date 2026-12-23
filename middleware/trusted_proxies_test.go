@@ -29,28 +29,40 @@ func newClientIPRouter() *gin.Engine {
 	return router
 }
 
-func TestConfigureTrustedProxiesDefaultsToLoopbackAndPrivateNetworks(t *testing.T) {
+func TestConfigureTrustedProxiesDefaultsToLoopbackOnly(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv("TRUSTED_PROXIES", "")
 	router := newClientIPRouter()
 	require.NoError(t, ConfigureTrustedProxies(router))
 
-	testCases := []struct {
+	trustedCases := []struct {
 		name       string
 		remoteAddr string
 	}{
 		{name: "IPv4 loopback", remoteAddr: "127.0.0.1:12345"},
 		{name: "IPv6 loopback", remoteAddr: "[::1]:12345"},
-		{name: "10 private network", remoteAddr: "10.20.30.40:12345"},
-		{name: "172 private network", remoteAddr: "172.20.0.2:12345"},
-		{name: "192 private network", remoteAddr: "192.168.10.2:12345"},
-		{name: "IPv6 unique local network", remoteAddr: "[fd12:3456::2]:12345"},
 	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
+	for _, testCase := range trustedCases {
+		t.Run("trusted_"+testCase.name, func(t *testing.T) {
 			clientIP := requestClientIP(router, testCase.remoteAddr, "203.0.113.10")
 			assert.Equal(t, "203.0.113.10", clientIP)
+		})
+	}
+
+	untrustedCases := []struct {
+		name       string
+		remoteAddr string
+		expectedIP string
+	}{
+		{name: "10 private network", remoteAddr: "10.20.30.40:12345", expectedIP: "10.20.30.40"},
+		{name: "172 private network", remoteAddr: "172.20.0.2:12345", expectedIP: "172.20.0.2"},
+		{name: "192 private network", remoteAddr: "192.168.10.2:12345", expectedIP: "192.168.10.2"},
+		{name: "IPv6 unique local network", remoteAddr: "[fd12:3456::2]:12345", expectedIP: "fd12:3456::2"},
+	}
+	for _, testCase := range untrustedCases {
+		t.Run("untrusted_"+testCase.name, func(t *testing.T) {
+			clientIP := requestClientIP(router, testCase.remoteAddr, "203.0.113.10")
+			assert.Equal(t, testCase.expectedIP, clientIP, "RFC1918/ULA peers must not be trusted by default")
 		})
 	}
 }
@@ -71,7 +83,7 @@ func TestConfigureTrustedProxiesDefaultStopsAtPublicClientInForwardedChain(t *te
 	router := newClientIPRouter()
 	require.NoError(t, ConfigureTrustedProxies(router))
 
-	clientIP := requestClientIP(router, "172.20.0.2:12345", "192.0.2.99, 203.0.113.10")
+	clientIP := requestClientIP(router, "127.0.0.1:12345", "192.0.2.99, 203.0.113.10")
 	assert.Equal(t, "203.0.113.10", clientIP, "the first public hop from the trusted proxy must win over a client-supplied prefix")
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/setting"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -36,16 +37,45 @@ func generateCreemSignature(payload string, secret string) string {
 // 验证Creem webhook签名
 func verifyCreemSignature(payload string, signature string, secret string) bool {
 	if secret == "" {
-		logger.LogWarn(context.Background(), common.LogText("Creem webhook secret is not configured test_mode=%t signature=%q body=%q", setting.CreemTestMode, signature, payload))
-		if setting.CreemTestMode {
-			logger.LogInfo(context.Background(), common.LogText("Creem webhook signature check skipped reason=test_mode signature=%q body=%q", signature, payload))
-			return true
-		}
+		logger.LogWarn(context.Background(), common.LogText("Creem webhook secret is not configured test_mode=%t", setting.CreemTestMode))
 		return false
 	}
 
 	expectedSignature := generateCreemSignature(payload, secret)
 	return hmac.Equal([]byte(signature), []byte(expectedSignature))
+}
+
+func creemOrderAmountValid(orderAmountPaid int, orderSubTotal int, orderCurrency string, expectedMoney float64, expectedCurrency string) bool {
+	if expectedCurrency != "" && orderCurrency != "" && !strings.EqualFold(strings.TrimSpace(orderCurrency), strings.TrimSpace(expectedCurrency)) {
+		return false
+	}
+	expectedMinor := decimal.NewFromFloat(expectedMoney).Mul(decimal.NewFromInt(100)).Round(0).IntPart()
+	if expectedMinor <= 0 {
+		return false
+	}
+	if int64(orderAmountPaid) < expectedMinor {
+		return false
+	}
+	if orderSubTotal != 0 && int64(orderSubTotal) < expectedMinor {
+		return false
+	}
+	return true
+}
+
+func lookupCreemProductCurrency(productId string) string {
+	if productId == "" || setting.CreemProducts == "" {
+		return ""
+	}
+	var products []CreemProduct
+	if err := json.Unmarshal([]byte(setting.CreemProducts), &products); err != nil {
+		return ""
+	}
+	for _, product := range products {
+		if product.ProductId == productId {
+			return product.Currency
+		}
+	}
+	return ""
 }
 
 type CreemPayRequest struct {
@@ -311,6 +341,13 @@ func handleCheckoutCompleted(c *gin.Context, event *CreemWebhookEvent) {
 	// Try complete subscription order first
 	LockOrder(referenceId)
 	defer UnlockOrder(referenceId)
+	if subOrder := model.GetSubscriptionOrderByTradeNo(referenceId); subOrder != nil {
+		if !creemOrderAmountValid(event.Object.Order.AmountPaid, event.Object.Order.SubTotal, event.Object.Order.Currency, subOrder.Money, lookupCreemProductCurrency(event.Object.Product.Id)) {
+			logger.LogWarn(c.Request.Context(), common.LogText("Creem subscription amount or currency mismatch trade_no=%s expected_money=%.2f amount_paid=%d sub_total=%d currency=%s", referenceId, subOrder.Money, event.Object.Order.AmountPaid, event.Object.Order.SubTotal, event.Object.Order.Currency))
+			c.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+	}
 	if err := model.CompleteSubscriptionOrder(referenceId, common.GetJsonString(event), model.PaymentProviderCreem, ""); err == nil {
 		logger.LogInfo(c.Request.Context(), common.LogText("Creem subscription order processed trade_no=%s creem_order_id=%s", referenceId, event.Object.Order.Id))
 		c.Status(http.StatusOK)
@@ -341,6 +378,13 @@ func handleCheckoutCompleted(c *gin.Context, event *CreemWebhookEvent) {
 	if topUp.Status != common.TopUpStatusPending {
 		logger.LogInfo(c.Request.Context(), common.LogText("Creem top-up order not pending, ignored trade_no=%s status=%s creem_order_id=%s", referenceId, topUp.Status, event.Object.Order.Id))
 		c.Status(http.StatusOK) // 已处理过的订单，返回成功避免重复处理
+		return
+	}
+
+	expectedCurrency := lookupCreemProductCurrency(event.Object.Product.Id)
+	if !creemOrderAmountValid(event.Object.Order.AmountPaid, event.Object.Order.SubTotal, event.Object.Order.Currency, topUp.Money, expectedCurrency) {
+		logger.LogWarn(c.Request.Context(), common.LogText("Creem top-up amount or currency mismatch trade_no=%s expected_money=%.2f expected_currency=%s amount_paid=%d sub_total=%d currency=%s", referenceId, topUp.Money, expectedCurrency, event.Object.Order.AmountPaid, event.Object.Order.SubTotal, event.Object.Order.Currency))
+		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 

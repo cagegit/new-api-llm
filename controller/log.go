@@ -204,7 +204,10 @@ func GetLogsStat(c *gin.Context) {
 	tokenName := c.Query("token_name")
 	username := c.Query("username")
 	modelName := c.Query("model_name")
-	channel, _ := strconv.Atoi(c.Query("channel"))
+	channel := 0
+	if c.GetInt("role") >= common.RoleAdminUser {
+		channel, _ = strconv.Atoi(c.Query("channel"))
+	}
 	group := c.Query("group")
 	stat, err := model.SumUsedQuota(logType, startTimestamp, endTimestamp, modelName, username, tokenName, channel, group)
 	if err != nil {
@@ -236,7 +239,10 @@ func GetLogsSelfStat(c *gin.Context) {
 	}
 	tokenName := c.Query("token_name")
 	modelName := c.Query("model_name")
-	channel, _ := strconv.Atoi(c.Query("channel"))
+	channel := 0
+	if c.GetInt("role") >= common.RoleAdminUser {
+		channel, _ = strconv.Atoi(c.Query("channel"))
+	}
 	group := c.Query("group")
 	stat, err := model.SumUserUsedQuota(c.GetInt("id"), startTimestamp, endTimestamp, modelName, tokenName, channel, group)
 	if err != nil {

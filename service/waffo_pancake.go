@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/shopspring/decimal"
 	pancake "github.com/waffo-com/waffo-pancake-sdk-go"
 )
 
@@ -200,8 +201,29 @@ func VerifyConfiguredWaffoPancakeWebhook(payload string, signatureHeader string)
 	}, nil
 }
 
+func validateWaffoPancakeAmountAndCurrency(rawAmount, rawCurrency string, expectedMoney float64) error {
+	trimmedCurrency := strings.TrimSpace(rawCurrency)
+	if trimmedCurrency != "" && !strings.EqualFold(trimmedCurrency, "USD") {
+		return fmt.Errorf("waffo pancake currency mismatch: expected=%q actual=%q", "USD", trimmedCurrency)
+	}
+	trimmedAmount := strings.TrimSpace(rawAmount)
+	if trimmedAmount == "" {
+		return fmt.Errorf("missing webhook amount")
+	}
+	paid, err := decimal.NewFromString(trimmedAmount)
+	if err != nil || !paid.IsPositive() {
+		return fmt.Errorf("invalid webhook amount %q", rawAmount)
+	}
+	expected := decimal.NewFromFloat(expectedMoney).Round(2)
+	if paid.Round(2).LessThan(expected) {
+		return fmt.Errorf("waffo pancake amount mismatch: expected>=%s actual=%s", expected.StringFixed(2), paid.StringFixed(2))
+	}
+	return nil
+}
+
 // ResolveWaffoPancakeTradeNo maps a verified webhook event to a local TopUp
-// trade_no via OrderMerchantExternalID, and rejects buyer-identity mismatches.
+// trade_no via OrderMerchantExternalID, and rejects buyer-identity, amount,
+// and currency mismatches.
 func ResolveWaffoPancakeTradeNo(event *WaffoPancakeWebhookEvent) (string, error) {
 	if event == nil {
 		return "", fmt.Errorf("missing webhook event")
@@ -223,6 +245,9 @@ func ResolveWaffoPancakeTradeNo(event *WaffoPancakeWebhookEvent) (string, error)
 			expectedIdentity,
 			actualIdentity,
 		)
+	}
+	if err := validateWaffoPancakeAmountAndCurrency(event.Data.Amount, event.Data.Currency, topUp.Money); err != nil {
+		return "", fmt.Errorf("%w for tradeNo=%s", err, tradeNo)
 	}
 	return tradeNo, nil
 }
@@ -250,6 +275,9 @@ func ResolveWaffoPancakeSubscriptionTradeNo(event *WaffoPancakeWebhookEvent) (st
 			expectedIdentity,
 			actualIdentity,
 		)
+	}
+	if err := validateWaffoPancakeAmountAndCurrency(event.Data.Amount, event.Data.Currency, order.Money); err != nil {
+		return "", fmt.Errorf("%w for subscription tradeNo=%s", err, tradeNo)
 	}
 	return tradeNo, nil
 }

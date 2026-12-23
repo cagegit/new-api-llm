@@ -2314,6 +2314,7 @@ func TestUploadTaskPluginAppliesMarketplaceKeyRulesAndCountsCommunityInstalls(t 
 	require.NoError(t, err)
 	unreachableURL := "http://" + unreachable.Addr().String() + "/api/v1/community/installs"
 	require.NoError(t, unreachable.Close())
+	t.Setenv("ENABLE_COMMUNITY_PLUGIN_TELEMETRY", "true")
 	previousInstallsURLs := communityPluginInstallsURLs
 	communityPluginInstallsURLs = []string{unreachableURL, server.URL + "/api/v1/community/installs"}
 	t.Cleanup(func() { communityPluginInstallsURLs = previousInstallsURLs })

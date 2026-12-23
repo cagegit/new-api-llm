@@ -467,3 +467,31 @@ func TestRechargeCreemAndManualCompletionCreditSameQuota(t *testing.T) {
 	require.NoError(t, ManualCompleteTopUp("CREEMMANUAL", "127.0.0.1"))
 	assert.Equal(t, 1000000, getUserQuotaForPaymentGuardTest(t, user.Id))
 }
+
+func TestRechargeCreemDoesNotOverwriteEmptyUserEmail(t *testing.T) {
+	truncateTables(t)
+
+	oldQuotaPerUnit := common.QuotaPerUnit
+	common.QuotaPerUnit = 500000
+	t.Cleanup(func() { common.QuotaPerUnit = oldQuotaPerUnit })
+
+	user := insertUserForPaymentGuardTest(t, 603, 0)
+	topUp := &TopUp{
+		UserId:          user.Id,
+		Amount:          500000,
+		Money:           9.99,
+		TradeNo:         "CREEMNOEMAIL",
+		PaymentMethod:   PaymentMethodCreem,
+		PaymentProvider: PaymentProviderCreem,
+		CreateTime:      common.GetTimestamp(),
+		Status:          common.TopUpStatusPending,
+	}
+	require.NoError(t, topUp.Insert())
+
+	require.NoError(t, RechargeCreem("CREEMNOEMAIL", "victim@example.com", "Attacker", "127.0.0.1"))
+	assert.Equal(t, 500000, getUserQuotaForPaymentGuardTest(t, user.Id))
+
+	var reloaded User
+	require.NoError(t, DB.Where("id = ?", user.Id).First(&reloaded).Error)
+	assert.Empty(t, reloaded.Email)
+}

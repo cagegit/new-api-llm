@@ -636,25 +636,11 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 			return err
 		}
 
-		// 构建更新字段，优先使用邮箱，如果邮箱为空则使用用户名
-		updateFields := map[string]any{}
-
-		// 如果有客户邮箱，尝试更新用户邮箱（仅当用户邮箱为空时）
-		if customerEmail != "" {
-			// 先检查用户当前邮箱是否为空
-			var user User
-			err = tx.Where("id = ?", topUp.UserId).First(&user).Error
-			if err != nil {
-				return err
-			}
-
-			// 如果用户邮箱为空，则更新为支付时使用的邮箱
-			if user.Email == "" {
-				updateFields["email"] = customerEmail
-			}
-		}
-
-		return creditTopUpQuota(tx, topUp.UserId, quota, updateFields)
+		// Do not persist unverified checkout emails into users.email:
+		// buyers can enter arbitrary or already-registered addresses on
+		// hosted checkout pages, which would break password reset and
+		// bypass email verification/domain policies.
+		return creditTopUpQuota(tx, topUp.UserId, quota, nil)
 	})
 
 	if err != nil {

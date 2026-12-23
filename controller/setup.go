@@ -1,6 +1,10 @@
 package controller
 
 import (
+	"crypto/subtle"
+	"errors"
+	"os"
+	"sync"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -8,6 +12,12 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+var (
+	setupMu                     sync.Mutex
+	errSystemAlreadyInitialized = errors.New("system already initialized")
 )
 
 type Setup struct {
@@ -44,14 +54,22 @@ func GetSetup(c *gin.Context) {
 }
 
 func PostSetup(c *gin.Context) {
+	if expectedToken := os.Getenv("SETUP_TOKEN"); expectedToken != "" {
+		provided := c.GetHeader("X-Setup-Token")
+		if subtle.ConstantTimeCompare([]byte(provided), []byte(expectedToken)) != 1 {
+			common.ApiErrorT(c, "Invalid setup token")
+			return
+		}
+	}
+
+	setupMu.Lock()
+	defer setupMu.Unlock()
+
 	// Check if setup is already completed
 	if constant.Setup {
 		common.ApiErrorT(c, "The system is already initialized")
 		return
 	}
-
-	// Check if root user already exists
-	rootExists := model.RootUserExists()
 
 	var req SetupRequest
 	err := c.ShouldBindJSON(&req)
@@ -60,47 +78,87 @@ func PostSetup(c *gin.Context) {
 		return
 	}
 
-	// If root doesn't exist, validate and create admin account
-	if !rootExists {
-		// Validate username length: max 12 characters to align with model.User validation
-		if len(req.Username) > 12 {
-			common.ApiErrorT(c, "Username must be {{max}} characters or fewer", map[string]any{"max": 12})
-			return
+	var validationErr error
+	var passwordErr error
+	err = model.DB.Transaction(func(tx *gorm.DB) error {
+		var setupCount int64
+		if err := tx.Model(&model.Setup{}).Count(&setupCount).Error; err != nil {
+			return err
 		}
-		// Validate password
-		if req.Password != req.ConfirmPassword {
-			common.ApiErrorT(c, "Passwords do not match")
-			return
+		if setupCount > 0 {
+			constant.Setup = true
+			return errSystemAlreadyInitialized
 		}
 
-		if err := common.ValidateNewAccountPassword(req.Password); err != nil {
+		var rootCount int64
+		if err := tx.Model(&model.User{}).Where("role = ?", common.RoleRootUser).Count(&rootCount).Error; err != nil {
+			return err
+		}
+
+		if rootCount == 0 {
+			if req.Username == "" {
+				validationErr = common.NewMessage("Username cannot be empty")
+				return validationErr
+			}
+			// Validate username length: max 12 characters to align with model.User validation
+			if len(req.Username) > 12 {
+				validationErr = common.NewMessage("Username must be {{max}} characters or fewer", map[string]any{"max": 12})
+				return validationErr
+			}
+			// Validate password
+			if req.Password != req.ConfirmPassword {
+				validationErr = common.NewMessage("Passwords do not match")
+				return validationErr
+			}
+
+			if err := common.ValidateNewAccountPassword(req.Password); err != nil {
+				passwordErr = err
+				return err
+			}
+
+			// Create root user
+			hashedPassword, err := common.HashAccountPassword(req.Password)
+			if err != nil {
+				return err
+			}
+			rootUser := model.User{
+				Username:    req.Username,
+				Password:    hashedPassword,
+				Role:        common.RoleRootUser,
+				Status:      common.UserStatusEnabled,
+				DisplayName: "Root User",
+				AccessToken: nil,
+				Quota:       100000000,
+			}
+			if err := tx.Create(&rootUser).Error; err != nil {
+				return err
+			}
+		}
+
+		setup := model.Setup{
+			Version:       common.Version,
+			InitializedAt: time.Now().Unix(),
+		}
+		return tx.Create(&setup).Error
+	})
+	if err != nil {
+		if errors.Is(err, errSystemAlreadyInitialized) {
+			common.ApiErrorT(c, "The system is already initialized")
+			return
+		}
+		if passwordErr != nil {
 			c.JSON(200, gin.H{
 				"success": false,
-				"message": err.Error(),
+				"message": passwordErr.Error(),
 			})
 			return
 		}
-
-		// Create root user
-		hashedPassword, err := common.HashAccountPassword(req.Password)
-		if err != nil {
-			common.ApiErrorT(c, "System error: {{error}}", map[string]any{"error": err.Error()})
+		if validationErr != nil {
+			common.ApiError(c, validationErr)
 			return
 		}
-		rootUser := model.User{
-			Username:    req.Username,
-			Password:    hashedPassword,
-			Role:        common.RoleRootUser,
-			Status:      common.UserStatusEnabled,
-			DisplayName: "Root User",
-			AccessToken: nil,
-			Quota:       100000000,
-		}
-		err = model.DB.Create(&rootUser).Error
-		if err != nil {
-			common.ApiErrorT(c, "Failed to create the administrator account: {{error}}", map[string]any{"error": err.Error()})
-			return
-		}
+		common.ApiErrorT(c, "Failed to initialize the system: {{error}}", map[string]any{"error": err.Error()})
+		return
 	}
 
 	// Set operation modes
@@ -122,16 +180,6 @@ func PostSetup(c *gin.Context) {
 
 	// Update setup status
 	constant.Setup = true
-
-	setup := model.Setup{
-		Version:       common.Version,
-		InitializedAt: time.Now().Unix(),
-	}
-	err = model.DB.Create(&setup).Error
-	if err != nil {
-		common.ApiErrorT(c, "Failed to initialize the system: {{error}}", map[string]any{"error": err.Error()})
-		return
-	}
 
 	common.ApiSuccessT(c, "System initialized successfully", nil)
 }
