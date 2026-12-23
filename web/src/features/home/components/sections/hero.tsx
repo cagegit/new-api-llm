@@ -16,27 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { CherryStudio } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BookOpen, Terminal } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 
-import { HeroTerminalDemo } from '../hero-terminal-demo'
-
 interface HeroProps {
   className?: string
   isAuthenticated?: boolean
 }
-
-const CLIENT_ECOSYSTEM = [
-  { name: 'Cursor', badge: 'CU' },
-  { name: 'Claude Code', badge: 'CC' },
-  { name: 'OpenAI SDK', badge: 'OA' },
-  { name: 'CC Switch', badge: 'CS' },
-]
 
 export function Hero(props: HeroProps) {
   const { t } = useTranslation()
@@ -44,170 +34,103 @@ export function Hero(props: HeroProps) {
   const configuredDocsUrl =
     typeof status?.docs_link === 'string' ? status.docs_link.trim() : ''
 
-  const renderDocsButton = () => {
-    if (!configuredDocsUrl) {
-      return null
-    }
-    const isExternal = configuredDocsUrl.startsWith('http')
-    if (isExternal) {
-      return (
-        <Button
-          variant='outline'
-          className='border-border hover:bg-muted inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-medium'
-          render={
-            <a
-              href={configuredDocsUrl}
-              target='_blank'
-              rel='noopener noreferrer'
-            />
-          }
-        >
-          <BookOpen className='size-4' />
-          <span>{t('Docs')}</span>
-        </Button>
-      )
-    }
-    return (
-      <Button
-        variant='outline'
-        className='border-border hover:bg-muted inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-medium'
-        render={<Link to={configuredDocsUrl} />}
-      >
-        <BookOpen className='size-4' />
-        <span>{t('Docs')}</span>
-      </Button>
-    )
-  }
+  const telemetry = [
+    { value: '50+', label: t('Upstream Providers') },
+    { value: '100+', label: t('Flagship Models') },
+    { value: '<15ms', label: t('Gateway Overhead') },
+    { value: 'SSE', label: t('Zero-Buffer Stream') },
+  ]
 
   return (
-    <section className='border-border/60 relative z-10 overflow-hidden border-b px-6 pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-36 lg:pb-24'>
-      {/* Architectural hairline grid backdrop */}
-      <div
-        aria-hidden
-        className='pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_20%,black_25%,transparent_100%)] bg-[size:3.5rem_3.5rem] opacity-40 dark:opacity-25'
+    <section className='relative flex min-h-[96svh] flex-col justify-between overflow-hidden bg-black text-white'>
+      <img
+        src='/visuals/hero-monolith.jpg'
+        alt=''
+        aria-hidden='true'
+        fetchPriority='high'
+        className='pointer-events-none absolute inset-0 size-full object-cover object-[72%_center] md:object-right'
       />
-      {/* Subtle forged-amber top edge highlight */}
       <div
-        aria-hidden
-        className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-[radial-gradient(ellipse_55%_100%_at_25%_0%,color-mix(in_oklch,var(--primary)_16%,transparent),transparent_72%)] dark:bg-[radial-gradient(ellipse_55%_100%_at_25%_0%,color-mix(in_oklch,var(--primary)_14%,transparent),transparent_72%)]'
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/15'
+      />
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black via-black/75 to-transparent'
       />
 
-      <div className='mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10'>
-        {/* Left Column */}
-        <div className='flex flex-col items-start text-left lg:col-span-6'>
-          <div
-            className='landing-animate-fade-up border-border bg-card mb-6 inline-flex items-center gap-2 rounded-md border px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.14em] text-foreground/80 uppercase opacity-0'
-            style={{ animationDelay: '0ms' }}
-          >
-            <Terminal className='text-primary size-3.5' />
-            <span>{t('Production AI Gateway')}</span>
-          </div>
-
-          <h1
-            className='landing-animate-fade-up text-[clamp(2.35rem,4.6vw,3.6rem)] leading-[1.08] font-bold tracking-[-0.03em] opacity-0'
-            style={{ animationDelay: '60ms' }}
-          >
-            {t('Hardcore AI')}
-            <br />
-            <span className='text-primary'>
-              {t('One Key. Every Frontier Model.')}
-            </span>
+      <div className='relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-6 pt-28 pb-16 md:px-10 md:pt-36'>
+        <div className='max-w-3xl'>
+          <h1 className='text-[clamp(2.85rem,7vw,5.6rem)] leading-[0.98] font-semibold tracking-[-0.04em] text-white'>
+            {t('Inference without limits.')}
           </h1>
-
-          <p
-            className='landing-animate-fade-up text-muted-foreground mt-5 max-w-lg text-[15px] leading-relaxed opacity-0 md:text-base'
-            style={{ animationDelay: '120ms' }}
-          >
+          <p className='mt-6 max-w-xl text-base leading-relaxed text-white/70 md:text-lg'>
             {t(
-              'Route OpenAI, Claude, Gemini, and DeepSeek through a hardened, low-latency gateway with atomic billing and strict audit controls.'
+              'One hardened endpoint for OpenAI, Claude, Gemini, and DeepSeek—engineered for zero-buffer streaming and production scale.'
             )}
           </p>
 
-          <div
-            className='landing-animate-fade-up mt-8 flex flex-wrap items-center gap-3 opacity-0'
-            style={{ animationDelay: '180ms' }}
-          >
+          <div className='mt-10 flex flex-wrap items-center gap-4'>
             {props.isAuthenticated ? (
-              <>
-                <Button
-                  className='group h-11 rounded-md px-6 text-sm font-semibold'
-                  render={<Link to='/dashboard' />}
-                >
-                  {t('Go to Dashboard')}
-                  <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
-                </Button>
-                <Button
-                  variant='outline'
-                  className='border-border hover:bg-muted h-11 rounded-md px-5 text-sm font-medium'
-                  render={<Link to='/pricing' />}
-                >
-                  {t('Models & Pricing')}
-                </Button>
-                {renderDocsButton()}
-              </>
-            ) : (
-              <>
-                <Button
-                  className='group h-11 rounded-md px-6 text-sm font-semibold'
-                  render={<Link to='/sign-up' />}
-                >
-                  {t('Start Building')}
-                  <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
-                </Button>
-                <Button
-                  variant='outline'
-                  className='border-border hover:bg-muted h-11 rounded-md px-5 text-sm font-medium'
-                  render={<Link to='/pricing' />}
-                >
-                  {t('Models & Pricing')}
-                </Button>
-                {renderDocsButton()}
-              </>
-            )}
-          </div>
-
-          {/* Client ecosystem */}
-          <div
-            className='landing-animate-fade-up border-border/70 mt-10 w-full max-w-lg border-t pt-6 opacity-0'
-            style={{ animationDelay: '240ms' }}
-          >
-            <span className='text-muted-foreground mb-3 block font-mono text-[10px] font-semibold tracking-[0.16em] uppercase'>
-              {t('Drop-in Client Compatibility')}
-            </span>
-            <div className='flex flex-wrap items-center gap-2'>
-              <a
-                href='https://cherry-ai.com'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='border-border bg-card text-foreground/85 hover:border-foreground/30 hover:text-foreground inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors'
+              <Button
+                className='group h-12 rounded-[2px] bg-white px-7 text-xs font-semibold tracking-[0.16em] text-black uppercase hover:bg-white/85'
+                render={<Link to='/dashboard' />}
               >
-                <CherryStudio.Color size={16} className='shrink-0' />
-                <span>Cherry Studio</span>
-              </a>
-              {CLIENT_ECOSYSTEM.map((item) => (
-                <span
-                  key={item.name}
-                  className='border-border bg-card text-foreground/80 inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium'
-                >
-                  <span
-                    aria-hidden='true'
-                    className='bg-muted text-foreground/70 flex size-4 items-center justify-center rounded-[3px] font-mono text-[9px] font-bold'
-                  >
-                    {item.badge}
-                  </span>
-                  <span>{item.name}</span>
-                </span>
-              ))}
-            </div>
+                {t('Open Console')}
+                <ArrowRight className='ml-2 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
+              </Button>
+            ) : (
+              <Button
+                className='group h-12 rounded-[2px] bg-white px-7 text-xs font-semibold tracking-[0.16em] text-black uppercase hover:bg-white/85'
+                render={<Link to='/sign-up' />}
+              >
+                {t('Start Building')}
+                <ArrowRight className='ml-2 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
+              </Button>
+            )}
+            <Button
+              variant='outline'
+              className='h-12 rounded-[2px] border-white/30 bg-transparent px-7 text-xs font-semibold tracking-[0.16em] text-white uppercase hover:border-white hover:bg-white/10 hover:text-white'
+              render={<Link to='/pricing' />}
+            >
+              {t('View Pricing')}
+            </Button>
+            {configuredDocsUrl ? (
+              <Button
+                variant='outline'
+                className='h-12 rounded-[2px] border-white/20 bg-transparent px-6 text-xs font-semibold tracking-[0.16em] text-white/80 uppercase hover:border-white/60 hover:bg-white/5 hover:text-white'
+                render={
+                  configuredDocsUrl.startsWith('http') ? (
+                    <a
+                      href={configuredDocsUrl}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    />
+                  ) : (
+                    <Link to={configuredDocsUrl} />
+                  )
+                }
+              >
+                {t('Docs')}
+              </Button>
+            ) : null}
           </div>
         </div>
+      </div>
 
-        {/* Right Column: Hardware-grade Terminal API Demo */}
-        <div
-          className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6'
-          style={{ animationDelay: '280ms' }}
-        >
-          <HeroTerminalDemo className='mt-4 lg:mt-0' />
+      <div className='relative z-10 border-t border-white/12 bg-black/60 backdrop-blur-xs'>
+        <div className='mx-auto grid max-w-[1440px] grid-cols-2 divide-x divide-white/10 md:grid-cols-4'>
+          {telemetry.map((item) => (
+            <div
+              key={item.label}
+              className='flex flex-col gap-1 px-6 py-5 md:px-10 md:py-6'
+            >
+              <span className='text-xl font-semibold tracking-tight text-white tabular-nums md:text-2xl'>
+                {item.value}
+              </span>
+              <span className='text-xs text-white/55'>{item.label}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Fragment, useMemo } from 'react'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { HtmlContent } from '@/components/html-content'
@@ -43,34 +43,6 @@ interface FooterProps {
   className?: string
 }
 
-function FooterLinkItem(props: { link: FooterLink }) {
-  const { t } = useTranslation()
-  const isExternal = props.link.href.startsWith('http')
-  const label = t(props.link.text)
-
-  if (isExternal) {
-    return (
-      <a
-        href={props.link.href}
-        target='_blank'
-        rel='noopener noreferrer'
-        className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
-      >
-        {label}
-      </a>
-    )
-  }
-
-  return (
-    <Link
-      to={props.link.href}
-      className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
-    >
-      {label}
-    </Link>
-  )
-}
-
 function LegalLinks(props: { leadingSeparator?: boolean }) {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -89,9 +61,7 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
       href: '/privacy-policy',
     })
   }
-  if (items.length === 0) {
-    return null
-  }
+  if (items.length === 0) return null
   return (
     <>
       {items.map((item, index) => (
@@ -115,60 +85,43 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
 
 export function Footer(props: FooterProps) {
   const { t } = useTranslation()
-  const {
-    systemName,
-    logo: systemLogo,
-    footerHtml,
-  } = useSystemConfig()
+  const { systemName, logo: systemLogo, footerHtml } = useSystemConfig()
 
-  const displayLogo = systemLogo || props.logo || '/logo.png'
+  let displayLogo = '/hardcore-mark.svg'
+  if (systemLogo && systemLogo !== '/logo.png') {
+    displayLogo = systemLogo
+  } else if (props.logo && props.logo !== '/logo.png') {
+    displayLogo = props.logo
+  }
   const displayName = systemName || props.name || 'Hardcore AI'
-  const currentYear = new Date().getFullYear()
+  const currentYear = 2026
 
-  const fallbackColumns = useMemo<FooterColumnProps[]>(
-    () => [
-      {
-        title: t('Platform'),
-        links: [
-          { text: t('Models & Pricing'), href: '/pricing' },
-          { text: t('Dashboard'), href: '/dashboard' },
-          { text: t('About'), href: '/about' },
-        ],
-      },
-      {
-        title: t('Access'),
-        links: [
-          { text: t('Sign in'), href: '/sign-in' },
-          { text: t('Start Building'), href: '/sign-up' },
-        ],
-      },
-    ],
-    [t]
-  )
-
-  const displayColumns = props.columns ?? fallbackColumns
+  const links: FooterLink[] = [
+    { text: t('Models & Pricing'), href: '/pricing' },
+    { text: t('Dashboard'), href: '/dashboard' },
+    { text: t('About'), href: '/about' },
+    { text: t('Sign in'), href: '/sign-in' },
+  ]
 
   if (footerHtml) {
     return (
       <footer
         className={cn(
-          'border-border/60 relative z-10 border-t',
+          'border-border bg-background relative z-10 border-t',
           props.className
         )}
       >
-        <div className='mx-auto w-full max-w-6xl px-6 py-5'>
-          <div className='bg-card border-border flex flex-col items-center justify-between gap-4 rounded-lg border px-4 py-4 sm:flex-row sm:px-5'>
-            <HtmlContent
-              variant='embedded'
-              content={footerHtml}
-              className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
-            />
-            <div className='border-border text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
-              <LegalLinks />
-              <span>
-                &copy; {currentYear} {displayName}
-              </span>
-            </div>
+        <div className='mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-4 px-6 py-8 sm:flex-row md:px-10'>
+          <HtmlContent
+            variant='embedded'
+            content={footerHtml}
+            className='custom-footer text-muted-foreground min-w-0 text-center text-xs sm:text-left'
+          />
+          <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs'>
+            <LegalLinks />
+            <span>
+              {displayName} © {currentYear}
+            </span>
           </div>
         </div>
       </footer>
@@ -177,57 +130,40 @@ export function Footer(props: FooterProps) {
 
   return (
     <footer
-      className={cn('border-border/60 relative z-10 border-t', props.className)}
+      className={cn(
+        'border-border bg-background relative z-10 border-t',
+        props.className
+      )}
     >
-      <div className='mx-auto max-w-6xl px-6 py-12 md:py-14'>
-        <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
-          {/* Brand column */}
-          <div className='shrink-0'>
-            <Link to='/' className='group flex items-center gap-2.5'>
-              <img
-                src={displayLogo}
-                alt={displayName}
-                className='border-border size-8 rounded-md border object-cover'
-              />
-              <span className='text-sm font-bold tracking-tight'>
-                {displayName}
-              </span>
-            </Link>
-            <p className='text-muted-foreground mt-3 max-w-[240px] text-xs leading-relaxed'>
-              {t('Production-grade unified AI gateway built for speed and control.')}
-            </p>
-          </div>
-
-          {/* Links columns */}
-          <div className='grid grid-cols-2 gap-12 sm:gap-16'>
-            {displayColumns.map((column) => (
-              <div key={column.title}>
-                <p className='text-muted-foreground mb-3 font-mono text-[10px] font-semibold tracking-[0.16em] uppercase'>
-                  {t(column.title)}
-                </p>
-                <ul className='space-y-2.5'>
-                  {column.links.map((link) => (
-                    <li key={link.href}>
-                      <FooterLinkItem link={link} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className='border-border/50 mt-10 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
-          <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
-            <span>
-              &copy; {currentYear} {displayName}.{' '}
-              {props.copyright ?? t('All rights reserved.')}
-            </span>
-            <LegalLinks leadingSeparator />
-          </div>
-          <span className='text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase'>
-            HARDCORE AI GATEWAY
+      <div className='mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-6 px-6 py-10 md:flex-row md:px-10'>
+        <Link to='/' className='inline-flex items-center gap-2.5'>
+          <img
+            src={displayLogo}
+            alt={displayName}
+            className='border-border size-6 rounded-[2px] border object-cover'
+          />
+          <span className='text-[11px] font-bold tracking-[0.2em] uppercase'>
+            {displayName}
           </span>
+        </Link>
+
+        <nav className='flex flex-wrap items-center justify-center gap-x-8 gap-y-2'>
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              to={link.href}
+              className='text-muted-foreground hover:text-foreground text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors'
+            >
+              {link.text}
+            </Link>
+          ))}
+        </nav>
+
+        <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs'>
+          <span>
+            © {currentYear} {displayName}
+          </span>
+          <LegalLinks leadingSeparator />
         </div>
       </div>
     </footer>

@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { ShieldCheck, Zap, Layers } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
@@ -30,68 +29,59 @@ import { getAboutContent } from './api'
 
 function EmptyAboutState() {
   const { t } = useTranslation()
-  const pillars = [
+  const specs = [
     {
-      icon: <Zap className='text-primary size-5' strokeWidth={1.75} />,
-      title: t('High-Throughput Routing'),
-      desc: t(
+      label: t('High-Throughput Routing'),
+      value: t(
         'Unified low-latency gateway supporting OpenAI, Claude, Gemini, DeepSeek, and compatible protocols with zero-buffer SSE streaming.'
       ),
     },
     {
-      icon: <ShieldCheck className='text-primary size-5' strokeWidth={1.75} />,
-      title: t('Hardened Security'),
-      desc: t(
+      label: t('Hardened Security'),
+      value: t(
         'Built with SSRF defenses, atomic quota accounting, strict proxy trust policies, Argon2id password hashing, and 2FA support.'
       ),
     },
     {
-      icon: <Layers className='text-primary size-5' strokeWidth={1.75} />,
-      title: t('Full Observability'),
-      desc: t(
+      label: t('Full Observability'),
+      value: t(
         'Real-time latency, token usage, and per-key governance designed for demanding engineering teams.'
       ),
     },
   ]
 
   return (
-    <div className='mx-auto flex min-h-[60vh] max-w-4xl flex-col justify-center px-6 py-20'>
-      <div className='mb-10 flex items-center gap-4'>
+    <div className='bg-background mx-auto flex min-h-[75vh] max-w-5xl flex-col justify-center px-6 py-28'>
+      <div className='mb-12 flex items-center gap-4'>
         <img
-          src='/logo.png'
+          src='/hardcore-mark.svg'
           alt={t('Hardcore AI')}
-          className='border-border size-14 rounded-lg border object-cover'
+          className='border-border size-12 rounded-[2px] border object-cover'
         />
-        <div>
-          <p className='text-primary font-mono text-[11px] font-semibold tracking-[0.18em] uppercase'>
-            {t('About')}
-          </p>
-          <h1 className='text-3xl font-bold tracking-tight md:text-4xl'>
-            {t('Hardcore AI')}
-          </h1>
-        </div>
+        <h1 className='text-3xl font-bold tracking-[-0.03em] md:text-5xl'>
+          {t('Hardcore AI')}
+        </h1>
       </div>
-      <p className='text-muted-foreground mb-10 max-w-2xl text-base leading-relaxed'>
+      <p className='text-muted-foreground mb-14 max-w-2xl text-lg leading-relaxed'>
         {t(
           'Hardcore AI is a production-grade unified LLM API gateway built for speed, reliability, and strict operational control.'
         )}
       </p>
-      <div className='grid gap-5 md:grid-cols-3'>
-        {pillars.map((pillar) => (
+      <dl className='divide-border border-border divide-y border-y'>
+        {specs.map((item) => (
           <div
-            key={pillar.title}
-            className='border-border bg-card rounded-lg border p-6'
+            key={item.label}
+            className='grid grid-cols-1 gap-2 py-7 md:grid-cols-12 md:gap-8'
           >
-            <div className='border-border bg-muted/50 mb-4 flex size-10 items-center justify-center rounded-md border'>
-              {pillar.icon}
-            </div>
-            <h2 className='mb-2 text-sm font-semibold'>{pillar.title}</h2>
-            <p className='text-muted-foreground text-xs leading-relaxed'>
-              {pillar.desc}
-            </p>
+            <dt className='text-foreground text-sm font-semibold tracking-tight md:col-span-4'>
+              {item.label}
+            </dt>
+            <dd className='text-muted-foreground text-sm leading-relaxed md:col-span-8'>
+              {item.value}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
     </div>
   )
 }
@@ -103,53 +93,48 @@ export function About() {
     queryFn: async () => requireServerSuccess(await getAboutContent()),
   })
 
-  const rawContent = data?.data?.trim() ?? ''
-  const hasContent = rawContent.length > 0
-  const isUrl = hasContent && isHttpUrl(rawContent)
-  const contentIsHtml = hasContent && isLikelyHtml(rawContent)
-
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className='mx-auto flex max-w-4xl flex-col gap-4 py-12'>
-          <Skeleton className='h-8 w-[45%]' />
+        <div className='mx-auto max-w-4xl space-y-4 p-8'>
+          <Skeleton className='h-8 w-48' />
           <Skeleton className='h-4 w-full' />
-          <Skeleton className='h-4 w-[90%]' />
-          <Skeleton className='h-4 w-[80%]' />
+          <Skeleton className='h-4 w-3/4' />
         </div>
       </PublicLayout>
     )
   }
 
-  if (!hasContent) {
+  const content = (data?.data as string | undefined) || ''
+  if (!content) {
     return (
-      <PublicLayout>
+      <PublicLayout showMainContainer={false}>
         <EmptyAboutState />
       </PublicLayout>
     )
   }
 
-  if (isUrl) {
+  if (isHttpUrl(content)) {
     return (
       <PublicLayout showMainContainer={false}>
         <iframe
-          src={rawContent}
-          className='h-[calc(100vh-3.5rem)] w-full border-0'
+          src={content}
           title={t('About')}
+          className='h-screen w-full border-none'
           sandbox='allow-forms allow-popups allow-popups-to-escape-sandbox allow-scripts'
         />
       </PublicLayout>
     )
   }
 
-  if (contentIsHtml) {
+  if (isLikelyHtml(content)) {
     return (
       <PublicLayout showMainContainer={false}>
         <RichContent
           mode='html'
           htmlVariant='isolated'
-          content={rawContent}
-          className='prose-neutral dark:prose-invert max-w-none'
+          content={content}
+          className='custom-about-content'
         />
       </PublicLayout>
     )
@@ -157,12 +142,8 @@ export function About() {
 
   return (
     <PublicLayout>
-      <div className='mx-auto max-w-6xl px-4 py-8'>
-        <RichContent
-          mode='markdown'
-          content={rawContent}
-          className='prose-neutral dark:prose-invert max-w-none'
-        />
+      <div className='mx-auto max-w-4xl px-4 py-12'>
+        <RichContent mode='markdown' content={content} />
       </div>
     </PublicLayout>
   )

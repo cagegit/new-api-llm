@@ -104,16 +104,16 @@ export function PublicHeader(props: PublicHeaderProps) {
       src={systemLogo}
       loading={loading}
       logoLoaded={logoLoaded}
-      className='size-full rounded-md object-cover ring-1 ring-border/70'
+      className='size-full rounded-[2px] object-cover ring-1 ring-white/15'
     />
   )
   if (customLogo) logoContent = customLogo
-  if (loading) logoContent = <Skeleton className='size-full rounded-md' />
+  if (loading) logoContent = <Skeleton className='size-full rounded-[2px]' />
 
   let authContent = (
     <Button
       size='sm'
-      className='h-8 rounded-md px-3.5 text-xs font-semibold'
+      className='bg-foreground text-background hover:bg-foreground/85 h-8 rounded-[2px] px-4 text-[11px] font-semibold tracking-[0.14em] uppercase'
       render={<Link to='/sign-in' />}
     >
       {t('Sign in')}
@@ -199,36 +199,31 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   return (
     <>
-      <header className='pointer-events-none fixed inset-x-0 top-0 z-50'>
-        <div
-          className={cn(
-            'pointer-events-auto mx-auto transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            scrolled ? 'max-w-[52rem] px-3 pt-3' : 'max-w-7xl px-4 pt-0 md:px-6'
-          )}
-        >
-          <nav
-            className={cn(
-              'flex items-center justify-between gap-2 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-              scrolled
-                ? 'bg-background/60 ring-border/50 h-12 rounded-2xl pr-1.5 pl-4 shadow-[0_2px_16px_-6px_rgba(0,0,0,0.08),0_0_0_0.5px_rgba(0,0,0,0.02)] ring-[0.5px] backdrop-blur-2xl dark:shadow-[0_2px_16px_-6px_rgba(0,0,0,0.4)]'
-                : 'h-16 px-2'
-            )}
-          >
+      <header
+        className={cn(
+          'fixed inset-x-0 top-0 z-50 transition-colors duration-300',
+          scrolled
+            ? 'bg-background/90 border-border border-b backdrop-blur-md'
+            : 'border-b border-transparent bg-gradient-to-b from-black/75 to-transparent'
+        )}
+      >
+        <div className='mx-auto max-w-[1440px] px-6 md:px-10'>
+          <nav className='flex h-16 items-center justify-between gap-4 md:h-[72px]'>
             {/* Logo */}
-            <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-36'>
+            <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-2 lg:min-w-44'>
               <Link
                 to={homeUrl}
-                className='group flex min-w-0 items-center gap-2.5'
+                className='group flex min-w-0 items-center gap-3'
               >
-                <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
+                <div className='flex size-7 shrink-0 items-center justify-center'>
                   {logoContent}
                 </div>
                 <span
-                  className='max-w-48 truncate text-sm font-semibold tracking-tight'
+                  className='max-w-52 truncate text-xs font-bold tracking-[0.2em] uppercase md:text-[13px]'
                   title={displaySiteName}
                 >
                   {loading ? (
-                    <Skeleton className='h-4 w-16' />
+                    <Skeleton className='h-4 w-24' />
                   ) : (
                     displaySiteName
                   )}
@@ -238,7 +233,7 @@ export function PublicHeader(props: PublicHeaderProps) {
             </div>
 
             {/* Desktop nav */}
-            <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
+            <div className='hidden min-w-0 items-center gap-1 lg:flex'>
               {links.map((link) => {
                 const isActive = pathname === link.href
                 if (link.external) {
@@ -253,7 +248,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                       tabIndex={link.disabled ? -1 : undefined}
                       onClick={(event) => handleNavLinkClick(event, link)}
                       className={cn(
-                        'text-muted-foreground hover:text-foreground min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
+                        'text-muted-foreground hover:text-foreground min-w-0 truncate px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200',
                         link.disabled && 'pointer-events-none opacity-50'
                       )}
                     >
@@ -269,7 +264,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                     disabled={link.disabled}
                     onClick={(event) => handleNavLinkClick(event, link)}
                     className={cn(
-                      'min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
+                      'min-w-0 truncate px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200',
                       isActive
                         ? 'text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -284,7 +279,7 @@ export function PublicHeader(props: PublicHeaderProps) {
               {(showLanguageSwitcher ||
                 showThemeSwitch ||
                 showNotifications) && (
-                <div className='bg-border/40 mx-2 h-4 w-px' />
+                <div className='bg-border mx-2.5 h-3.5 w-px' />
               )}
 
               {showLanguageSwitcher && <LanguageSwitcher />}
@@ -304,7 +299,7 @@ export function PublicHeader(props: PublicHeaderProps) {
 
               {showAuthButtons && (
                 <>
-                  <div className='bg-border/40 mx-1 h-4 w-px' />
+                  <div className='bg-border mx-2 h-3.5 w-px' />
                   {authContent}
                 </>
               )}

@@ -36,44 +36,38 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative z-10 px-6 py-20 md:py-24'>
-      <AnimateInView className='mx-auto max-w-6xl' animation='fade-up'>
-        <div className='border-border bg-foreground text-background relative overflow-hidden rounded-lg border px-8 py-14 md:px-14 md:py-16 dark:bg-[#0c0e12] dark:text-foreground'>
-          <div
-            aria-hidden
-            className='bg-primary absolute inset-x-0 top-0 h-[3px]'
-          />
-          <div className='flex flex-col items-start justify-between gap-8 md:flex-row md:items-center'>
-            <div className='max-w-xl'>
-              <p className='text-primary mb-2 font-mono text-[11px] font-semibold tracking-[0.18em] uppercase'>
-                Hardcore AI
-              </p>
-              <h2 className='text-2xl leading-[1.15] font-bold tracking-tight md:text-4xl'>
-                {t('Ready to ship with a hardened AI gateway?')}
-              </h2>
-              <p className='mt-3 text-sm leading-relaxed opacity-75 md:text-base'>
-                {t(
-                  'Create an account, generate your first API key, and unify every model workflow in minutes.'
-                )}
-              </p>
-            </div>
-            <div className='flex shrink-0 flex-wrap items-center gap-3'>
-              <Button
-                className='group bg-primary text-primary-foreground hover:bg-primary/90 h-11 rounded-md px-6 text-sm font-semibold'
-                render={<Link to='/sign-up' />}
-              >
-                {t('Start Building')}
-                <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
-              </Button>
-              <Button
-                variant='outline'
-                className='h-11 rounded-md border-current/25 bg-transparent px-5 text-sm font-medium hover:bg-current/10'
-                render={<Link to='/pricing' />}
-              >
-                {t('Models & Pricing')}
-              </Button>
-            </div>
-          </div>
+    <section className='relative overflow-hidden bg-black px-6 py-28 text-white md:px-10 md:py-36'>
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent'
+      />
+      <AnimateInView
+        className='mx-auto max-w-[1440px] text-center'
+        animation='fade-up'
+      >
+        <h2 className='mx-auto max-w-3xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-white'>
+          {t('Deploy on Hardcore AI.')}
+        </h2>
+        <p className='mx-auto mt-5 max-w-lg text-base leading-relaxed text-white/65'>
+          {t(
+            'Issue your first key and route production traffic through one hardened endpoint.'
+          )}
+        </p>
+        <div className='mt-10 flex flex-wrap items-center justify-center gap-4'>
+          <Button
+            className='group h-12 rounded-[2px] bg-white px-8 text-xs font-semibold tracking-[0.16em] text-black uppercase hover:bg-white/85'
+            render={<Link to='/sign-up' />}
+          >
+            {t('Start Building')}
+            <ArrowRight className='ml-2 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
+          </Button>
+          <Button
+            variant='outline'
+            className='h-12 rounded-[2px] border-white/30 bg-transparent px-8 text-xs font-semibold tracking-[0.16em] text-white uppercase hover:border-white hover:bg-white/10 hover:text-white'
+            render={<Link to='/pricing' />}
+          >
+            {t('View Pricing')}
+          </Button>
         </div>
       </AnimateInView>
     </section>

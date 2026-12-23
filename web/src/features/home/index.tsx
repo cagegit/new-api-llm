@@ -26,7 +26,16 @@ import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import {
+  CTA,
+  EcosystemSection,
+  HardenedCoreSection,
+  Hero,
+  LiveProtocolSection,
+  ModelFleetSection,
+  OrbitalRoutingSection,
+  ScaleEstimatorSection,
+} from './components'
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -123,9 +132,12 @@ export function Home() {
   return (
     <PublicLayout showMainContainer={false}>
       <Hero isAuthenticated={isAuthenticated} />
-      <Stats />
-      <Features />
-      <HowItWorks />
+      <LiveProtocolSection />
+      <OrbitalRoutingSection />
+      <ModelFleetSection />
+      <HardenedCoreSection />
+      <ScaleEstimatorSection />
+      <EcosystemSection />
       <CTA isAuthenticated={isAuthenticated} />
       <Footer />
     </PublicLayout>

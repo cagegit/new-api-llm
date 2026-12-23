@@ -207,9 +207,9 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
     <div className={cn('mx-auto w-full max-w-2xl', props.className)}>
       <div
         className={cn(
-          'overflow-hidden rounded-lg border',
-          'border-border bg-card shadow-[0_12px_32px_-16px_rgba(12,14,18,0.16)]',
-          'dark:border-white/12 dark:bg-[#0c0e12] dark:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.85)]'
+          'overflow-hidden rounded-[4px] border',
+          'border-border bg-card',
+          'dark:border-white/15 dark:bg-[#06070a]'
         )}
       >
         {/* Tab strip */}

@@ -80,21 +80,26 @@ export const useSystemConfigStore = create<SystemConfigState>()(
       loading: true,
       loadedLogoUrl: DEFAULT_LOGO,
       setConfig: (newConfig) =>
-        set((state) => ({
-          config: {
-            ...state.config,
-            ...newConfig,
-            currency: {
-              ...state.config.currency,
-              ...(newConfig.currency ?? {}),
+        set((state) => {
+          const nextLogo =
+            newConfig.logo === '/logo.png' ? DEFAULT_LOGO : newConfig.logo
+          return {
+            config: {
+              ...state.config,
+              ...newConfig,
+              ...(nextLogo !== undefined ? { logo: nextLogo } : {}),
+              currency: {
+                ...state.config.currency,
+                ...(newConfig.currency ?? {}),
+              },
             },
-          },
-        })),
+          }
+        }),
       setLoadedLogoUrl: (url) => set({ loadedLogoUrl: url }),
       setLoading: (loading) => set({ loading }),
     }),
     {
-      name: 'system-config-storage',
+      name: 'hardcore-system-config-v2',
       partialize: (state) => ({
         config: state.config,
         loadedLogoUrl: state.loadedLogoUrl,

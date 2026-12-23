@@ -31,36 +31,62 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const { systemName, logo, loading } = useSystemConfig()
 
   return (
-    <div className='bg-background relative grid h-svh max-w-none overflow-hidden'>
-      <div
-        aria-hidden
-        className='pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_65%_60%_at_50%_40%,black_20%,transparent_100%)] bg-[size:3.5rem_3.5rem] opacity-35 dark:opacity-20'
-      />
-      <Link
-        to='/'
-        className='absolute top-4 left-4 z-10 flex items-center gap-2.5 transition-opacity hover:opacity-85 sm:top-8 sm:left-8'
-      >
-        <div className='border-border relative size-8 overflow-hidden rounded-md border'>
+    <div className='bg-background relative grid min-h-svh w-full grid-cols-1 lg:grid-cols-12'>
+      <div className='relative hidden overflow-hidden border-r border-white/10 bg-black lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:p-12'>
+        <img
+          src='/visuals/hero-monolith.jpg'
+          alt=''
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 size-full object-cover object-right opacity-75'
+        />
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/70'
+        />
+        <Link
+          to='/'
+          className='relative z-10 inline-flex items-center gap-3 text-white transition-opacity hover:opacity-80'
+        >
+          <img
+            src={logo}
+            alt={t('Logo')}
+            className='size-8 rounded-[2px] border border-white/15 object-cover'
+          />
+          <span className='text-xs font-bold tracking-[0.22em] uppercase'>
+            {systemName}
+          </span>
+        </Link>
+        <div className='relative z-10 max-w-sm text-white'>
+          <p className='text-2xl leading-[1.15] font-semibold tracking-[-0.02em]'>
+            {t('Inference without limits.')}
+          </p>
+          <p className='mt-3 text-sm leading-relaxed text-white/65'>
+            {t(
+              'One hardened endpoint for OpenAI, Claude, Gemini, and DeepSeek—engineered for zero-buffer streaming and production scale.'
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className='relative flex flex-col justify-center px-6 py-20 lg:col-span-7 lg:px-16'>
+        <Link
+          to='/'
+          className='absolute top-5 left-6 z-10 inline-flex items-center gap-2.5 transition-opacity hover:opacity-80 lg:hidden'
+        >
           {loading ? (
-            <Skeleton className='absolute inset-0 rounded-md' />
+            <Skeleton className='size-7 rounded-[2px]' />
           ) : (
             <img
               src={logo}
               alt={t('Logo')}
-              className='size-8 object-cover'
+              className='border-border size-7 rounded-[2px] border object-cover'
             />
           )}
-        </div>
-        {loading ? (
-          <Skeleton className='h-6 w-24' />
-        ) : (
-          <h1 className='text-lg font-bold tracking-tight'>{systemName}</h1>
-        )}
-      </Link>
-      <div className='container flex items-center pt-16 sm:pt-0'>
-        <div className='mx-auto flex w-full flex-col justify-center space-y-2 px-4 py-8 sm:w-[460px] sm:p-8'>
-          {children}
-        </div>
+          <span className='text-xs font-bold tracking-[0.2em] uppercase'>
+            {systemName}
+          </span>
+        </Link>
+        <div className='mx-auto w-full max-w-[440px]'>{children}</div>
       </div>
     </div>
   )
