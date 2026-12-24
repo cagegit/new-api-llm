@@ -36,26 +36,26 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative overflow-hidden bg-black px-6 py-28 text-white md:px-10 md:py-36'>
+    <section className='border-border bg-card text-foreground relative overflow-hidden border-t px-6 py-28 md:px-10 md:py-36 dark:border-white/10 dark:bg-black dark:text-white'>
       <div
         aria-hidden='true'
-        className='pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent'
+        className='via-foreground/20 pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent dark:via-white/30'
       />
       <AnimateInView
         className='mx-auto max-w-[1440px] text-center'
         animation='fade-up'
       >
-        <h2 className='mx-auto max-w-3xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-white'>
+        <h2 className='text-foreground mx-auto max-w-3xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em] dark:text-white'>
           {t('Deploy on Hardcore AI.')}
         </h2>
-        <p className='mx-auto mt-5 max-w-lg text-base leading-relaxed text-white/65'>
+        <p className='text-muted-foreground mx-auto mt-5 max-w-lg text-base leading-relaxed dark:text-white/65'>
           {t(
             'Issue your first key and route production traffic through one hardened endpoint.'
           )}
         </p>
         <div className='mt-10 flex flex-wrap items-center justify-center gap-4'>
           <Button
-            className='group h-12 rounded-[2px] bg-white px-8 text-xs font-semibold tracking-[0.16em] text-black uppercase hover:bg-white/85'
+            className='group h-12 rounded-[2px] px-8 text-xs font-semibold tracking-[0.16em] uppercase'
             render={<Link to='/sign-up' />}
           >
             {t('Start Building')}
@@ -63,7 +63,7 @@ export function CTA(props: CTAProps) {
           </Button>
           <Button
             variant='outline'
-            className='h-12 rounded-[2px] border-white/30 bg-transparent px-8 text-xs font-semibold tracking-[0.16em] text-white uppercase hover:border-white hover:bg-white/10 hover:text-white'
+            className='border-foreground/25 text-foreground hover:border-foreground hover:bg-foreground/5 hover:text-foreground h-12 rounded-[2px] bg-transparent px-8 text-xs font-semibold tracking-[0.16em] uppercase dark:border-white/30 dark:text-white dark:hover:border-white dark:hover:bg-white/10 dark:hover:text-white'
             render={<Link to='/pricing' />}
           >
             {t('View Pricing')}

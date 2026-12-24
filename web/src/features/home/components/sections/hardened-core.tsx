@@ -51,7 +51,7 @@ export function HardenedCoreSection() {
   ]
 
   return (
-    <section className='border-border grid grid-cols-1 border-b bg-black text-white lg:grid-cols-12'>
+    <section className='border-border bg-background text-foreground grid grid-cols-1 border-b lg:grid-cols-12 dark:bg-black dark:text-white'>
       <div className='relative min-h-[340px] overflow-hidden lg:col-span-6 lg:min-h-[680px]'>
         <picture>
           <source type='image/webp' srcSet='/visuals/machined-core.webp' />
@@ -63,33 +63,33 @@ export function HardenedCoreSection() {
             height={788}
             loading='lazy'
             decoding='async'
-            className='absolute inset-0 size-full object-cover'
+            className='absolute inset-0 size-full object-cover brightness-105 contrast-95 invert dark:brightness-100 dark:contrast-100 dark:invert-0'
           />
         </picture>
         <div
           aria-hidden='true'
-          className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 lg:bg-gradient-to-r lg:from-transparent lg:to-black/85'
+          className='from-background/80 to-background/20 lg:to-background/90 pointer-events-none absolute inset-0 bg-gradient-to-t via-transparent lg:bg-gradient-to-r lg:from-transparent dark:from-black/75 dark:via-transparent dark:to-black/30 dark:lg:from-transparent dark:lg:to-black/85'
         />
       </div>
 
       <div className='flex flex-col justify-center px-6 py-20 md:px-14 lg:col-span-6 lg:px-16 lg:py-24'>
         <AnimateInView animation='fade-up'>
-          <h2 className='text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-white'>
+          <h2 className='text-foreground text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.08] font-semibold tracking-[-0.03em] dark:text-white'>
             {t('Hardened to the metal.')}
           </h2>
-          <p className='mt-4 max-w-lg text-[15px] leading-relaxed text-white/65'>
+          <p className='text-muted-foreground mt-4 max-w-lg text-[15px] leading-relaxed dark:text-white/65'>
             {t(
               'Security is not an add-on plugin. Every request passes through audited, defense-in-depth infrastructure built for production traffic.'
             )}
           </p>
 
-          <dl className='mt-12 divide-y divide-white/12 border-y border-white/12'>
+          <dl className='divide-border border-border mt-12 divide-y border-y dark:divide-white/12 dark:border-white/12'>
             {specs.map((spec) => (
               <div key={spec.title} className='py-6'>
-                <dt className='text-sm font-semibold tracking-tight text-white md:text-base'>
+                <dt className='text-foreground text-sm font-semibold tracking-tight md:text-base dark:text-white'>
                   {spec.title}
                 </dt>
-                <dd className='mt-1.5 text-sm leading-relaxed text-white/60'>
+                <dd className='text-muted-foreground mt-1.5 text-sm leading-relaxed dark:text-white/60'>
                   {spec.detail}
                 </dd>
               </div>

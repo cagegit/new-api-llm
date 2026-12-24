@@ -32,41 +32,49 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
   return (
     <div className='bg-background relative grid min-h-svh w-full grid-cols-1 lg:grid-cols-12'>
-      <div className='relative hidden overflow-hidden border-r border-white/10 bg-black lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:p-12'>
-        <picture>
-          <source type='image/webp' srcSet='/visuals/hero-monolith.webp' />
-          <img
-            src='/visuals/hero-monolith.jpg'
-            alt=''
+      <div className='border-border bg-muted/50 text-foreground relative hidden overflow-hidden border-r lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:p-12 dark:border-white/10 dark:bg-black dark:text-white'>
+        {/* Dark mode: hero monolith image + dark scrim */}
+        <div aria-hidden='true' className='pointer-events-none hidden dark:block'>
+          <picture>
+            <source type='image/webp' srcSet='/visuals/hero-monolith.webp' />
+            <img
+              src='/visuals/hero-monolith.jpg'
+              alt=''
+              aria-hidden='true'
+              width={1600}
+              height={900}
+              decoding='async'
+              className='pointer-events-none absolute inset-0 size-full object-cover object-right opacity-75'
+            />
+          </picture>
+          <div
             aria-hidden='true'
-            width={1600}
-            height={900}
-            decoding='async'
-            className='pointer-events-none absolute inset-0 size-full object-cover object-right opacity-75'
+            className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/70'
           />
-        </picture>
+        </div>
+        {/* Light mode: clean architectural engineering grid */}
         <div
           aria-hidden='true'
-          className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/70'
+          className='pointer-events-none absolute inset-0 block bg-[linear-gradient(to_right,rgba(0,0,0,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.045)_1px,transparent_1px)] bg-[size:48px_48px] dark:hidden'
         />
         <Link
           to='/'
-          className='relative z-10 inline-flex items-center gap-3 text-white transition-opacity hover:opacity-80'
+          className='text-foreground relative z-10 inline-flex items-center gap-3 transition-opacity hover:opacity-80 dark:text-white'
         >
           <img
             src={logo}
             alt={t('Logo')}
-            className='size-8 rounded-[2px] border border-white/15 object-cover'
+            className='border-border size-8 rounded-[2px] border object-cover dark:border-white/15'
           />
           <span className='text-xs font-bold tracking-[0.22em] uppercase'>
             {systemName}
           </span>
         </Link>
-        <div className='relative z-10 max-w-sm text-white'>
+        <div className='text-foreground relative z-10 max-w-sm dark:text-white'>
           <p className='text-2xl leading-[1.15] font-semibold tracking-[-0.02em]'>
             {t('Inference without limits.')}
           </p>
-          <p className='mt-3 text-sm leading-relaxed text-white/65'>
+          <p className='text-muted-foreground mt-3 text-sm leading-relaxed dark:text-white/65'>
             {t(
               'One hardened endpoint for OpenAI, Claude, Gemini, and DeepSeek—engineered for zero-buffer streaming and production scale.'
             )}

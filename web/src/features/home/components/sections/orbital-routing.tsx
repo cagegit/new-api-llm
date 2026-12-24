@@ -84,48 +84,62 @@ export function OrbitalRoutingSection() {
   const scenario = SCENARIOS[scenarioId]
 
   return (
-    <section className='relative flex min-h-[82vh] items-center overflow-hidden border-b border-white/10 bg-black px-6 py-24 text-white md:px-10 md:py-32'>
-      <picture>
-        <source type='image/webp' srcSet='/visuals/orbital-horizon.webp' />
-        <img
-          src='/visuals/orbital-horizon.jpg'
-          alt=''
+    <section className='border-border bg-muted/40 text-foreground relative flex min-h-[82vh] items-center overflow-hidden border-b px-6 py-24 md:px-10 md:py-32 dark:border-white/10 dark:bg-black dark:text-white'>
+      {/* Dark mode: orbital horizon photograph */}
+      <div aria-hidden='true' className='pointer-events-none hidden dark:block'>
+        <picture>
+          <source type='image/webp' srcSet='/visuals/orbital-horizon.webp' />
+          <img
+            src='/visuals/orbital-horizon.jpg'
+            alt=''
+            aria-hidden='true'
+            width={1600}
+            height={900}
+            loading='lazy'
+            decoding='async'
+            className='pointer-events-none absolute inset-0 size-full object-cover object-bottom opacity-90'
+          />
+        </picture>
+        <div
           aria-hidden='true'
-          width={1600}
-          height={900}
-          loading='lazy'
-          decoding='async'
-          className='pointer-events-none absolute inset-0 size-full object-cover object-bottom opacity-90'
+          className='pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/35'
         />
-      </picture>
-      <div
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black to-transparent'
+        />
+      </div>
+
+      {/* Light mode: subtle orbital arc geometry */}
+      <svg
         aria-hidden='true'
-        className='pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/35'
-      />
-      <div
-        aria-hidden='true'
-        className='pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black to-transparent'
-      />
+        viewBox='0 0 1440 600'
+        fill='none'
+        className='text-foreground/[0.08] pointer-events-none absolute inset-x-0 bottom-0 block h-auto w-full dark:hidden'
+      >
+        <ellipse cx='720' cy='760' rx='980' ry='420' stroke='currentColor' strokeWidth='1.2' />
+        <ellipse cx='720' cy='790' rx='1120' ry='460' stroke='currentColor' strokeWidth='1' strokeDasharray='6 10' />
+      </svg>
 
       <div className='relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12'>
         <AnimateInView className='lg:col-span-5' animation='fade-up'>
-          <h2 className='text-[clamp(2.1rem,4vw,3.4rem)] leading-[1.06] font-semibold tracking-[-0.03em]'>
+          <h2 className='text-foreground text-[clamp(2.1rem,4vw,3.4rem)] leading-[1.06] font-semibold tracking-[-0.03em] dark:text-white'>
             {t('Built to never drop a token.')}
           </h2>
-          <p className='mt-5 max-w-md text-[15px] leading-relaxed text-white/70 md:text-base'>
+          <p className='text-muted-foreground mt-5 max-w-md text-[15px] leading-relaxed md:text-base dark:text-white/70'>
             {t(
               'Weighted channel pooling, automatic retry, and instant fault isolation reroute requests before upstream outages reach your users.'
             )}
           </p>
-          <p className='mt-6 text-xs text-white/45'>
+          <p className='text-muted-foreground/80 mt-6 text-xs dark:text-white/45'>
             {t('Interactive simulation showing sample failover telemetry.')}
           </p>
         </AnimateInView>
 
         <AnimateInView className='lg:col-span-7' delay={120} animation='fade-up'>
-          <div className='rounded-[4px] border border-white/15 bg-black/75 p-6 backdrop-blur-md md:p-8'>
-            <div className='flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5'>
-              <span className='font-mono text-xs font-semibold tracking-[0.14em] text-white/80 uppercase'>
+          <div className='border-border bg-background rounded-[4px] border p-6 shadow-xs md:p-8 dark:border-white/15 dark:bg-black/75 dark:shadow-none dark:backdrop-blur-md'>
+            <div className='border-border flex flex-wrap items-center justify-between gap-4 border-b pb-5 dark:border-white/10'>
+              <span className='text-foreground/80 font-mono text-xs font-semibold tracking-[0.14em] uppercase dark:text-white/80'>
                 {t('Failover Simulator')}
               </span>
               <div className='flex flex-wrap gap-2'>
@@ -139,8 +153,8 @@ export function OrbitalRoutingSection() {
                       className={cn(
                         'rounded-[2px] border px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase transition-colors',
                         active
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/20 bg-transparent text-white/70 hover:border-white/50 hover:text-white'
+                          ? 'border-foreground bg-foreground text-background dark:border-white dark:bg-white dark:text-black'
+                          : 'border-border text-muted-foreground hover:border-foreground/50 hover:text-foreground bg-transparent dark:border-white/20 dark:text-white/70 dark:hover:border-white/50 dark:hover:text-white'
                       )}
                     >
                       {t(SCENARIOS[key].label)}
@@ -150,16 +164,16 @@ export function OrbitalRoutingSection() {
               </div>
             </div>
 
-            <div className='mt-6 divide-y divide-white/10 border-y border-white/10'>
+            <div className='divide-border border-border mt-6 divide-y border-y dark:divide-white/10 dark:border-white/10'>
               {scenario.nodes.map((node) => {
-                let statusDotClass = 'bg-white/30'
-                let statusTextClass = 'text-white/45'
+                let statusDotClass = 'bg-muted-foreground/40 dark:bg-white/30'
+                let statusTextClass = 'text-muted-foreground dark:text-white/45'
                 if (node.degraded) {
-                  statusDotClass = 'bg-red-500'
-                  statusTextClass = 'text-red-400'
+                  statusDotClass = 'bg-red-600 dark:bg-red-500'
+                  statusTextClass = 'text-red-600 dark:text-red-400'
                 } else if (node.active) {
-                  statusDotClass = 'bg-emerald-400'
-                  statusTextClass = 'text-emerald-400'
+                  statusDotClass = 'bg-emerald-600 dark:bg-emerald-400'
+                  statusTextClass = 'text-emerald-600 dark:text-emerald-400'
                 }
                 return (
                   <div
@@ -171,9 +185,11 @@ export function OrbitalRoutingSection() {
                         aria-hidden='true'
                         className={cn('size-2 rounded-full', statusDotClass)}
                       />
-                      <span className='font-semibold text-white'>{node.id}</span>
+                      <span className='text-foreground font-semibold dark:text-white'>
+                        {node.id}
+                      </span>
                     </div>
-                    <span className='col-span-3 text-white/50'>
+                    <span className='text-muted-foreground col-span-3 dark:text-white/50'>
                       {node.region}
                     </span>
                     <span
@@ -184,7 +200,7 @@ export function OrbitalRoutingSection() {
                     >
                       {node.status}
                     </span>
-                    <span className='col-span-2 text-right font-semibold text-white tabular-nums'>
+                    <span className='text-foreground col-span-2 text-right font-semibold tabular-nums dark:text-white'>
                       {node.load}
                     </span>
                   </div>
@@ -193,14 +209,19 @@ export function OrbitalRoutingSection() {
             </div>
 
             <div className='mt-6 flex flex-wrap items-center justify-between gap-4'>
-              <p className='text-sm text-white/75'>{t(scenario.summary)}</p>
+              <p className='text-foreground/80 text-sm dark:text-white/75'>
+                {t(scenario.summary)}
+              </p>
               <div className='flex items-center gap-6 font-mono text-xs tabular-nums'>
-                <span className='text-white/55'>
-                  TTFT <strong className='text-white'>{scenario.latency}</strong>
+                <span className='text-muted-foreground dark:text-white/55'>
+                  TTFT{' '}
+                  <strong className='text-foreground dark:text-white'>
+                    {scenario.latency}
+                  </strong>
                 </span>
-                <span className='text-white/55'>
+                <span className='text-muted-foreground dark:text-white/55'>
                   {t('Dropped')}{' '}
-                  <strong className='text-emerald-400'>
+                  <strong className='text-emerald-600 dark:text-emerald-400'>
                     {scenario.dropped}
                   </strong>
                 </span>

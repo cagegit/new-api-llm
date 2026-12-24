@@ -96,6 +96,7 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   const user = auth.user
   const isAuthenticated = !!user
+  const isHome = pathname === '/'
   const displaySiteName = customSiteName || systemName
   const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
 
@@ -104,7 +105,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       src={systemLogo}
       loading={loading}
       logoLoaded={logoLoaded}
-      className='size-full rounded-[2px] object-cover ring-1 ring-white/15'
+      className='ring-border size-full rounded-[2px] object-cover ring-1 dark:ring-white/15'
     />
   )
   if (customLogo) logoContent = customLogo
@@ -113,7 +114,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   let authContent = (
     <Button
       size='sm'
-      className='bg-foreground text-background hover:bg-foreground/85 h-8 rounded-[2px] px-4 text-[11px] font-semibold tracking-[0.14em] uppercase'
+      className='h-8 rounded-[2px] px-4 text-[11px] font-semibold tracking-[0.14em] uppercase'
       render={<Link to='/sign-in' />}
     >
       {t('Sign in')}
@@ -202,9 +203,9 @@ export function PublicHeader(props: PublicHeaderProps) {
       <header
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-colors duration-300',
-          scrolled
-            ? 'bg-background/90 border-border border-b backdrop-blur-md'
-            : 'border-b border-transparent bg-gradient-to-b from-black/75 to-transparent'
+          scrolled || !isHome
+            ? 'bg-background/95 border-border border-b backdrop-blur-md dark:bg-background/90'
+            : 'bg-background/85 border-border/70 border-b backdrop-blur-md dark:border-transparent dark:bg-gradient-to-b dark:from-black/80 dark:to-transparent dark:backdrop-blur-none'
         )}
       >
         <div className='mx-auto max-w-[1440px] px-6 md:px-10'>
@@ -348,7 +349,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       {/* Mobile full-screen overlay */}
       <div
         className={cn(
-          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
+          'bg-background/95 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'

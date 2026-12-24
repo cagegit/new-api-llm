@@ -54,17 +54,21 @@
 
   <body>
     <div id="root" translate="no" class="notranslate">
-      <div
-        style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#f4f4f5;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif"
-      >
-        <img src="/hardcore-mark.svg" alt="" width="36" height="36" style="display:block;border-radius:3px" />
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;opacity:0.85">
-          HARDCORE AI
-        </div>
-        <div style="width:120px;height:1px;background:rgba(255,255,255,0.14);overflow:hidden;position:relative">
-          <div style="position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);transform:translateX(-100%);animation:hc-boot 1.4s ease-in-out infinite"></div>
-        </div>
-        <style>@keyframes hc-boot{to{transform:translateX(100%)}}</style>
+      <div id="hc-splash">
+        <img src="/hardcore-mark.svg" alt="" width="36" height="36" />
+        <div class="hc-splash-label">HARDCORE AI</div>
+        <div class="hc-splash-track"><div class="hc-splash-bar"></div></div>
+        <style>
+          #hc-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:#000;color:#f4f4f5}
+          #hc-splash img{display:block;border-radius:3px}
+          #hc-splash .hc-splash-label{font-size:11px;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;opacity:0.85}
+          #hc-splash .hc-splash-track{width:120px;height:1px;background:rgba(255,255,255,0.14);overflow:hidden;position:relative}
+          #hc-splash .hc-splash-bar{position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);transform:translateX(-100%);animation:hc-boot 1.4s ease-in-out infinite}
+          html.light #hc-splash{background:#fcfcfc;color:#111}
+          html.light #hc-splash .hc-splash-track{background:rgba(0,0,0,0.12)}
+          html.light #hc-splash .hc-splash-bar{background:linear-gradient(90deg,transparent,#111,transparent)}
+          @keyframes hc-boot{to{transform:translateX(100%)}}
+        </style>
       </div>
     </div>
   </body>
