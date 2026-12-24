@@ -17,15 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import {
   createRootRouteWithContext,
   Outlet,
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
@@ -44,6 +42,26 @@ import { subscribeAuthSessionEvents } from '@/lib/auth-session-sync'
 import { resolveLegacyRoute } from '@/lib/legacy-route'
 import { useAuthStore } from '@/stores/auth-store'
 
+const Devtools = import.meta.env.DEV
+  ? lazy(async () => {
+      const [{ ReactQueryDevtools }, { TanStackRouterDevtools }] =
+        await Promise.all([
+          import('@tanstack/react-query-devtools'),
+          import('@tanstack/react-router-devtools'),
+        ])
+      return {
+        default: function RootDevtools() {
+          return (
+            <>
+              <ReactQueryDevtools buttonPosition='bottom-left' />
+              <TanStackRouterDevtools position='bottom-right' />
+            </>
+          )
+        },
+      }
+    })
+  : null
+
 function RootComponent() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -57,6 +75,31 @@ function RootComponent() {
       saveAffiliateCode(aff)
     }
   }, [])
+
+  // Run one-time setup check without blocking first paint on slow networks.
+  useEffect(() => {
+    if (setupStatusChecked) return
+    if (window.location.pathname.startsWith('/setup')) return
+    let active = true
+    getSetupStatus()
+      .then((status) => {
+        if (!active || !status?.success || !status.data) return
+        if (!status.data.status) {
+          void navigate({ to: '/setup', replace: true })
+          return
+        }
+        setupStatusChecked = true
+      })
+      .catch((error) => {
+        if (import.meta.env.DEV) {
+          // eslint-disable-next-line no-console
+          console.warn('[RootComponent] setup status check failed', error)
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [navigate])
 
   useEffect(
     () =>
@@ -97,11 +140,10 @@ function RootComponent() {
       <NavigationProgress />
       <Outlet />
       <Toaster closeButton duration={5000} position='top-center' richColors />
-      {import.meta.env.MODE === 'development' && (
-        <>
-          <ReactQueryDevtools buttonPosition='bottom-left' />
-          <TanStackRouterDevtools position='bottom-right' />
-        </>
+      {Devtools && (
+        <Suspense fallback={null}>
+          <Devtools />
+        </Suspense>
       )}
     </ThemeCustomizationProvider>
   )
@@ -120,33 +162,7 @@ export const Route = createRootRouteWithContext<{
       throw redirect({ href: legacyTarget, replace: true })
     }
 
-    const pathname = location?.pathname || ''
-    const needsSetupCheck =
-      !setupStatusChecked && !pathname.startsWith('/setup')
-    const authBootstrap = bootstrapAuthentication()
-
-    // 只检查 setup 状态（如果需要）
-    if (needsSetupCheck) {
-      const [status] = await Promise.all([
-        getSetupStatus().catch((error) => {
-          if (import.meta.env.DEV) {
-            // eslint-disable-next-line no-console
-            console.warn('[root.beforeLoad] setup status check failed', error)
-          }
-          return null
-        }),
-        authBootstrap,
-      ])
-
-      if (status?.success && status.data) {
-        if (!status.data.status) {
-          throw redirect({ to: '/setup' })
-        }
-        setupStatusChecked = true
-      }
-    } else {
-      await authBootstrap
-    }
+    await bootstrapAuthentication()
   },
   component: RootComponent,
   notFoundComponent: NotFoundError,

@@ -16,27 +16,50 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
 import { Footer } from '@/components/layout/components/footer'
-import { RichContent } from '@/components/rich-content'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import {
-  CTA,
-  EcosystemSection,
-  HardenedCoreSection,
-  Hero,
-  LiveProtocolSection,
-  ModelFleetSection,
-  OrbitalRoutingSection,
-  ScaleEstimatorSection,
-} from './components'
+import { Hero } from './components/sections/hero'
+import { LiveProtocolSection } from './components/sections/live-protocol'
 import { useHomePageContent } from './hooks'
+
+const RichContent = lazy(() =>
+  import('@/components/rich-content').then((m) => ({ default: m.RichContent }))
+)
+const OrbitalRoutingSection = lazy(() =>
+  import('./components/sections/orbital-routing').then((m) => ({
+    default: m.OrbitalRoutingSection,
+  }))
+)
+const ModelFleetSection = lazy(() =>
+  import('./components/sections/model-fleet').then((m) => ({
+    default: m.ModelFleetSection,
+  }))
+)
+const HardenedCoreSection = lazy(() =>
+  import('./components/sections/hardened-core').then((m) => ({
+    default: m.HardenedCoreSection,
+  }))
+)
+const ScaleEstimatorSection = lazy(() =>
+  import('./components/sections/scale-estimator').then((m) => ({
+    default: m.ScaleEstimatorSection,
+  }))
+)
+const EcosystemSection = lazy(() =>
+  import('./components/sections/ecosystem').then((m) => ({
+    default: m.EcosystemSection,
+  }))
+)
+const CTA = lazy(() =>
+  import('./components/sections/cta').then((m) => ({ default: m.CTA }))
+)
 
 export function Home() {
   const { i18n, t } = useTranslation()
@@ -106,12 +129,14 @@ export function Home() {
     if (contentIsHtml) {
       return (
         <PublicLayout showMainContainer={false}>
-          <RichContent
-            mode='html'
-            htmlVariant='isolated'
-            content={content}
-            className='custom-home-content'
-          />
+          <Suspense fallback={null}>
+            <RichContent
+              mode='html'
+              htmlVariant='isolated'
+              content={content}
+              className='custom-home-content'
+            />
+          </Suspense>
         </PublicLayout>
       )
     }
@@ -119,11 +144,13 @@ export function Home() {
     return (
       <PublicLayout>
         <div className='mx-auto max-w-6xl px-4 py-8'>
-          <RichContent
-            mode='markdown'
-            content={content}
-            className='custom-home-content'
-          />
+          <Suspense fallback={null}>
+            <RichContent
+              mode='markdown'
+              content={content}
+              className='custom-home-content'
+            />
+          </Suspense>
         </div>
       </PublicLayout>
     )
@@ -133,12 +160,14 @@ export function Home() {
     <PublicLayout showMainContainer={false}>
       <Hero isAuthenticated={isAuthenticated} />
       <LiveProtocolSection />
-      <OrbitalRoutingSection />
-      <ModelFleetSection />
-      <HardenedCoreSection />
-      <ScaleEstimatorSection />
-      <EcosystemSection />
-      <CTA isAuthenticated={isAuthenticated} />
+      <Suspense fallback={null}>
+        <OrbitalRoutingSection />
+        <ModelFleetSection />
+        <HardenedCoreSection />
+        <ScaleEstimatorSection />
+        <EcosystemSection />
+        <CTA isAuthenticated={isAuthenticated} />
+      </Suspense>
       <Footer />
     </PublicLayout>
   )

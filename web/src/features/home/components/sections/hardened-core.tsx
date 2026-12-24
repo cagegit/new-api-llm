@@ -53,12 +53,19 @@ export function HardenedCoreSection() {
   return (
     <section className='border-border grid grid-cols-1 border-b bg-black text-white lg:grid-cols-12'>
       <div className='relative min-h-[340px] overflow-hidden lg:col-span-6 lg:min-h-[680px]'>
-        <img
-          src='/visuals/machined-core.jpg'
-          alt=''
-          aria-hidden='true'
-          className='absolute inset-0 size-full object-cover'
-        />
+        <picture>
+          <source type='image/webp' srcSet='/visuals/machined-core.webp' />
+          <img
+            src='/visuals/machined-core.jpg'
+            alt=''
+            aria-hidden='true'
+            width={1400}
+            height={788}
+            loading='lazy'
+            decoding='async'
+            className='absolute inset-0 size-full object-cover'
+          />
+        </picture>
         <div
           aria-hidden='true'
           className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 lg:bg-gradient-to-r lg:from-transparent lg:to-black/85'

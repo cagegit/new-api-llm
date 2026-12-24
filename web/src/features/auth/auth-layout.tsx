@@ -33,12 +33,18 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className='bg-background relative grid min-h-svh w-full grid-cols-1 lg:grid-cols-12'>
       <div className='relative hidden overflow-hidden border-r border-white/10 bg-black lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:p-12'>
-        <img
-          src='/visuals/hero-monolith.jpg'
-          alt=''
-          aria-hidden='true'
-          className='pointer-events-none absolute inset-0 size-full object-cover object-right opacity-75'
-        />
+        <picture>
+          <source type='image/webp' srcSet='/visuals/hero-monolith.webp' />
+          <img
+            src='/visuals/hero-monolith.jpg'
+            alt=''
+            aria-hidden='true'
+            width={1600}
+            height={900}
+            decoding='async'
+            className='pointer-events-none absolute inset-0 size-full object-cover object-right opacity-75'
+          />
+        </picture>
         <div
           aria-hidden='true'
           className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/70'

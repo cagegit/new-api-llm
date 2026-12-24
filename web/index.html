@@ -15,6 +15,22 @@
 
     <link rel="icon" type="image/svg+xml" href="/hardcore-mark.svg" />
     <meta name="theme-color" content="#000000" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/visuals/hero-monolith.webp"
+      media="(min-width: 768px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/visuals/hero-monolith-mobile.webp"
+      media="(max-width: 767px)"
+      fetchpriority="high"
+    />
     <!-- Resolve the theme before first paint so the page never flashes light
          and one-shot detectors (e.g. Dark Reader) see the real theme.
          Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
@@ -37,6 +53,19 @@
   </head>
 
   <body>
-    <div id="root" translate="no" class="notranslate"></div>
+    <div id="root" translate="no" class="notranslate">
+      <div
+        style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#f4f4f5;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif"
+      >
+        <img src="/hardcore-mark.svg" alt="" width="36" height="36" style="display:block;border-radius:3px" />
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;opacity:0.85">
+          HARDCORE AI
+        </div>
+        <div style="width:120px;height:1px;background:rgba(255,255,255,0.14);overflow:hidden;position:relative">
+          <div style="position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);transform:translateX(-100%);animation:hc-boot 1.4s ease-in-out infinite"></div>
+        </div>
+        <style>@keyframes hc-boot{to{transform:translateX(100%)}}</style>
+      </div>
+    </div>
   </body>
 </html>

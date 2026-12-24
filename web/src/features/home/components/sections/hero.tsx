@@ -39,13 +39,24 @@ export function Hero(props: HeroProps) {
 
   return (
     <section className='relative flex min-h-[96svh] flex-col justify-between overflow-hidden bg-black text-white'>
-      <img
-        src='/visuals/hero-monolith.jpg'
-        alt=''
-        aria-hidden='true'
-        fetchPriority='high'
-        className='pointer-events-none absolute inset-0 size-full object-cover object-[72%_center] md:object-right'
-      />
+      <picture>
+        <source
+          type='image/webp'
+          media='(max-width: 767px)'
+          srcSet='/visuals/hero-monolith-mobile.webp'
+        />
+        <source type='image/webp' srcSet='/visuals/hero-monolith.webp' />
+        <img
+          src='/visuals/hero-monolith.jpg'
+          alt=''
+          aria-hidden='true'
+          width={1600}
+          height={900}
+          fetchPriority='high'
+          decoding='async'
+          className='pointer-events-none absolute inset-0 size-full object-cover object-[72%_center] md:object-right'
+        />
+      </picture>
       <div
         aria-hidden='true'
         className='pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/15'

@@ -40,8 +40,10 @@ func ServeFrontendFiles(frontendFS static.ServeFileSystem) gin.HandlerFunc {
 			return
 		}
 		c.Abort()
+		ext := strings.ToLower(path.Ext(urlPath))
 		if !strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") ||
-			ginGzip.DefaultExcludedExtentions.Contains(path.Ext(urlPath)) ||
+			ginGzip.DefaultExcludedExtentions.Contains(ext) ||
+			ext == ".webp" || ext == ".avif" || ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".woff2" ||
 			strings.HasSuffix(urlPath, "/index.html") {
 			fileServer.ServeHTTP(c.Writer, c.Request)
 			return
@@ -74,7 +76,11 @@ func ServeFrontendFiles(frontendFS static.ServeFileSystem) gin.HandlerFunc {
 				return
 			}
 			var compressed bytes.Buffer
-			writer := gzip.NewWriter(&compressed)
+			writer, err := gzip.NewWriterLevel(&compressed, gzip.BestCompression)
+			if err != nil {
+				file.err = err
+				return
+			}
 			if _, err := writer.Write(raw); err != nil {
 				file.err = err
 				return

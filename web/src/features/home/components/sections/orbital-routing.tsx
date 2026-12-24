@@ -85,12 +85,19 @@ export function OrbitalRoutingSection() {
 
   return (
     <section className='relative flex min-h-[82vh] items-center overflow-hidden border-b border-white/10 bg-black px-6 py-24 text-white md:px-10 md:py-32'>
-      <img
-        src='/visuals/orbital-horizon.jpg'
-        alt=''
-        aria-hidden='true'
-        className='pointer-events-none absolute inset-0 size-full object-cover object-bottom opacity-90'
-      />
+      <picture>
+        <source type='image/webp' srcSet='/visuals/orbital-horizon.webp' />
+        <img
+          src='/visuals/orbital-horizon.jpg'
+          alt=''
+          aria-hidden='true'
+          width={1600}
+          height={900}
+          loading='lazy'
+          decoding='async'
+          className='pointer-events-none absolute inset-0 size-full object-cover object-bottom opacity-90'
+        />
+      </picture>
       <div
         aria-hidden='true'
         className='pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/35'

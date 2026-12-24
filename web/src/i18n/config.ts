@@ -16,35 +16,56 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import i18n from 'i18next'
+import i18n, { type BackendModule } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
 import { convertDetectedLanguage } from './languages'
-import en from './locales/en.json'
-import fr from './locales/fr.json'
-import ja from './locales/ja.json'
-import ru from './locales/ru.json'
-import vi from './locales/vi.json'
-import zhTW from './locales/zh-TW.json'
-import zhCN from './locales/zh.json'
 
-export const resources = {
-  en,
-  zhCN,
-  fr,
-  ru,
-  ja,
-  vi,
-  zhTW,
+type LocaleModule = {
+  default: {
+    translation: Record<string, string>
+  }
+}
+
+export const localeLoaders = {
+  en: () => import('./locales/en.json') as Promise<LocaleModule>,
+  zhCN: () => import('./locales/zh.json') as Promise<LocaleModule>,
+  fr: () => import('./locales/fr.json') as Promise<LocaleModule>,
+  ru: () => import('./locales/ru.json') as Promise<LocaleModule>,
+  ja: () => import('./locales/ja.json') as Promise<LocaleModule>,
+  vi: () => import('./locales/vi.json') as Promise<LocaleModule>,
+  zhTW: () => import('./locales/zh-TW.json') as Promise<LocaleModule>,
 } as const
 
-i18n
+type SupportedLocale = keyof typeof localeLoaders
+
+const lazyLocaleBackend: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    const loader =
+      localeLoaders[language as SupportedLocale] ?? localeLoaders.en
+    void (async () => {
+      try {
+        const mod = await loader()
+        callback(null, mod.default.translation)
+      } catch (error: unknown) {
+        callback(
+          error instanceof Error ? error : new Error(String(error)),
+          false
+        )
+      }
+    })()
+  },
+}
+
+export const i18nReady: Promise<unknown> = i18n
+  .use(lazyLocaleBackend)
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources,
-    fallbackLng: 'en',
+    fallbackLng: false,
     supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
     load: 'currentOnly',
     nsSeparator: false, // Allow literal colons in keys (e.g., URLs, labels)
