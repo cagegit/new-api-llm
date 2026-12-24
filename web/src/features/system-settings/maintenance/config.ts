@@ -49,7 +49,7 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
     enabled: true,
     requireAuth: false,
   },
-  docs: true,
+  docs: false,
   about: true,
 }
 

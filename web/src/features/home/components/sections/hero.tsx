@@ -21,7 +21,6 @@ import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { useStatus } from '@/hooks/use-status'
 
 interface HeroProps {
   className?: string
@@ -30,9 +29,6 @@ interface HeroProps {
 
 export function Hero(props: HeroProps) {
   const { t } = useTranslation()
-  const { status } = useStatus()
-  const configuredDocsUrl =
-    typeof status?.docs_link === 'string' ? status.docs_link.trim() : ''
 
   const telemetry = [
     { value: '50+', label: t('Upstream Providers') },
@@ -95,25 +91,6 @@ export function Hero(props: HeroProps) {
             >
               {t('View Pricing')}
             </Button>
-            {configuredDocsUrl ? (
-              <Button
-                variant='outline'
-                className='h-12 rounded-[2px] border-white/20 bg-transparent px-6 text-xs font-semibold tracking-[0.16em] text-white/80 uppercase hover:border-white/60 hover:bg-white/5 hover:text-white'
-                render={
-                  configuredDocsUrl.startsWith('http') ? (
-                    <a
-                      href={configuredDocsUrl}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                    />
-                  ) : (
-                    <Link to={configuredDocsUrl} />
-                  )
-                }
-              >
-                {t('Docs')}
-              </Button>
-            ) : null}
           </div>
         </div>
       </div>
